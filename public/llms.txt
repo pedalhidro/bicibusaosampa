@@ -1,0 +1,64 @@
+# Bici Busão Sampa
+
+> Mapa ao vivo dos ônibus, do metrô e dos trens da Grande São Paulo (Brasil)
+> que levam bicicleta, e dos lugares onde deixar a bici (bicicletários e
+> paraciclos). Mostra, para a hora atual, onde a bicicleta está liberada.
+> Interface em português (pt-BR); código aberto, GPL-3.0-or-later.
+
+App: https://busao.bicisampa.info/
+Código: https://github.com/pedalhidro/bicibusaosampa
+Wiki: https://bicisampa.info/ (Bicicleta no Sítio Urbano de São Paulo)
+
+## O que o mapa mostra
+
+- Metrô e trens (linhas 1 a 15 e 17): cada linha na cor da situação da
+  bicicleta agora (liberada, fora do horário da bici, fechada), a partir dos
+  horários de operação, das regras de cada operadora e do status ao vivo.
+- Ônibus da SPTrans: posição ao vivo dos superarticulados de 23 m, os únicos
+  com suporte para bicicleta (Portaria SMT 32/2016), com o itinerário da linha.
+- Ônibus seletivos da EMTU: posição ao vivo e itinerário das linhas seletivas
+  intermunicipais, em que a bici vai no bagageiro se houver espaço. A EMTU não
+  publica regra nem horário para bicicletas nesses ônibus.
+- Bicicletários e paraciclos dos 39 municípios da Região Metropolitana, com
+  acesso (livre, com cadastro, pago, restrito) e horário.
+- Terminais de ônibus e um planejador de viagem bici + transporte (protótipo).
+
+## Dados abertos (arquivos estáticos, livres para reúso)
+
+- [rail-lines.json](https://busao.bicisampa.info/data/rail-lines.json): linhas
+  de metrô e trem, cores, horários de operação e regras de bicicleta.
+- [bike-buses.json](https://busao.bicisampa.info/data/bike-buses.json): linhas
+  habituais dos ônibus com suporte para bicicleta e as regras da SPTrans.
+- [emtu-seletivo.json](https://busao.bicisampa.info/data/emtu-seletivo.json):
+  linhas seletivas da EMTU e a regra da bicicleta.
+- [rail.geojson](https://busao.bicisampa.info/data/rail.geojson): trilhos e
+  estações (OpenStreetMap).
+- [bus-routes.geojson](https://busao.bicisampa.info/data/bus-routes.geojson) e
+  [bus-stops.geojson](https://busao.bicisampa.info/data/bus-stops.geojson):
+  itinerários e pontos das linhas habituais (GTFS da SPTrans).
+- [emtu-routes.geojson](https://busao.bicisampa.info/data/emtu-routes.geojson) e
+  [emtu-stops.geojson](https://busao.bicisampa.info/data/emtu-stops.geojson):
+  itinerários e pontos dos seletivos (feed da EMTU).
+- [emtu-seletivo.zip](https://busao.bicisampa.info/data/gtfs/emtu-seletivo.zip):
+  GTFS dos seletivos, com horários nas paradas estimados pela distância.
+- [bike-parking.geojson](https://busao.bicisampa.info/data/bike-parking.geojson):
+  bicicletários e paraciclos (OpenStreetMap + GeoSampa).
+- [bus-terminals.geojson](https://busao.bicisampa.info/data/bus-terminals.geojson):
+  terminais de ônibus (GeoSampa).
+
+Os arquivos gerados são refeitos toda segunda-feira. Os endpoints em `/api/`
+servem o próprio app (posições ao vivo, com cache curto) e não são uma API
+pública.
+
+## Fontes
+
+SPTrans (Olho Vivo, GTFS, cadastro da frota), EMTU, Motiva (situação das
+linhas de metrô e trem), GeoSampa (Prefeitura de São Paulo) e OpenStreetMap
+(© colaboradores do OpenStreetMap, ODbL).
+
+## Relacionados
+
+- [levabici](https://levabici.pedalhidrografi.co/): avaliações de quem levou
+  a bicicleta em ônibus rodoviário, avião, trem e barca no Brasil.
+- [amora](https://amora.pedalhidrografi.co/): o mapa dos passeios do Pedal
+  Hidrográfico, que usa as camadas de transporte e de bicicletários deste mapa.

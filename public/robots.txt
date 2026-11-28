@@ -1,0 +1,8 @@
+# The map and its data files are open to every crawler. /api/ is left out: those
+# functions proxy live feeds (SPTrans, EMTU, rail status) through a small relay,
+# and a crawler has nothing to index there.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://busao.bicisampa.info/sitemap.xml
