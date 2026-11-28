@@ -105,7 +105,13 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
     if (url.pathname.startsWith('/data/routing/')) return e.respondWith(plannerData(req));
-    return e.respondWith(fromShell(req, req.mode === 'navigate' ? '/' : url.pathname + url.search));
+    if (req.mode === 'navigate') {
+      // Only the map's own address gets the cached shell. Any other page (/sobre, a
+      // missing path) is left to the network, or it would open as the map.
+      if (url.pathname !== '/' && url.pathname !== '/index.html') return;
+      return e.respondWith(fromShell(req, '/'));
+    }
+    return e.respondWith(fromShell(req, url.pathname + url.search));
   }
   if (CDN.includes(req.url)) e.respondWith(fromShell(req, req.url));
 });

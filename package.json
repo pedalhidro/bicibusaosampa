@@ -12,7 +12,8 @@
     "build:tokens": "node scripts/build-tokens.mjs",
     "icons:fetch": "node scripts/fetch-icons.mjs",
     "build:icons": "node scripts/build-icons.mjs",
-    "build:app-icons": "node scripts/build-app-icons.mjs"
+    "build:app-icons": "node scripts/build-app-icons.mjs",
+    "build:about": "node scripts/build-about.mjs"
   },
   "devDependencies": {
     "fflate": "^0.8.2",

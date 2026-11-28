@@ -19,6 +19,7 @@ npm run build:data   # regenerate data files (`-- rail`, `-- bus`, `-- emtu`, `-
 npm run build:tokens # design/tokens/ → public/tokens.css, public/js/tokens.js and the tables in DESIGN.md
 npm run build:icons  # design/icons/ → public/js/icons.js and the icons in index.html (icons:fetch copies new SVGs from the icon library)
 npm run build:app-icons # the menu mark → public/icons/icon-*.png (favicon, home screen, PWA)
+npm run build:about  # public/data/{rail-lines,bike-buses,emtu-seletivo}.json → public/sobre.html (the about page)
 node scripts/suggest-lines.mjs [--write]   # compare live rack buses with the expected lines
 node scripts/plan.mjs --from=LAT,LON --to=LAT,LON [--at=…] [--power=suave] [--model=plano --prefs=avoidArterials] [--networks=sptrans,rail]   # try the trip planner
 ```
@@ -68,6 +69,14 @@ append `window.__map = map;`.
     across versions and re-checked daily. Locally the version is `dev`: no caching.
     Don't put the worker code in a Function module: the bundler injects `__name()`
     helpers that break it in the browser.
+  - `sobre.html`: **generated** (`npm run build:about`, `scripts/build-about.mjs`), the
+    about page at `/sobre` (Pages serves `x.html` at `/x`): the bike rule and the list of
+    lines of each system, straight from `rail-lines.json`, `bike-buses.json` and
+    `emtu-seletivo.json`, plus sources and open data, as plain HTML for search engines and
+    people without JavaScript. Rerun it after editing any of those three files (a test
+    checks). The prose is in the script. It's in `sitemap.xml`; `robots.txt` and
+    `llms.txt` are hand-written. The service worker answers a navigation with the cached
+    shell only at `/`; any other page goes to the network.
   - `manifest.webmanifest`, `icons/icon-*.png`: PWA install and favicon, built by
     `npm run build:app-icons` from the menu mark (`design/icons/own/outline/climb-contours.svg`,
     a climb crossing contour lines, inspired by Simujaules) in white on `brand.theme`:

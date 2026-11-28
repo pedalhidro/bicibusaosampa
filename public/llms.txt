@@ -6,6 +6,7 @@
 > Interface em português (pt-BR); código aberto, GPL-3.0-or-later.
 
 App: https://busao.bicisampa.info/
+Sobre (regras por linha, em HTML sem JavaScript): https://busao.bicisampa.info/sobre
 Código: https://github.com/pedalhidro/bicibusaosampa
 Wiki: https://bicisampa.info/ (Bicicleta no Sítio Urbano de São Paulo)
 

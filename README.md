@@ -149,6 +149,8 @@ public/                       site estático (Leaflet)
   data/bike-parking.geojson   bicicletários e paraciclos (gerado, OpenStreetMap + GeoSampa)
   data/bus-terminals.geojson  terminais de ônibus (gerado, GeoSampa)
   data/bike-models.json       estilos de rota de bici do planejador (editado à mão)
+  sobre.html                  página "sobre" em /sobre, com a regra e as linhas de cada sistema
+                              (gerada dos três .json de linhas: npm run build:about)
   data/lines/<código>.json    itinerário e pontos de cada linha da SPTrans, para as que
                               aparecem fora da rota habitual (gerado, GTFS SPTrans)
   data/emtu-seletivo.json     linhas seletivas da EMTU (do relatório tarifário) e regra
