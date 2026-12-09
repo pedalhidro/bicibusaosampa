@@ -1180,24 +1180,22 @@ const forecastByParking = new Map(forecastConfig.terminals.filter((t) => t.parki
 const FORECAST_FEW_DAYS = 60;
 
 /** One icon per distinct pill. */
-const forecastKey = (counted) => (counted ? `${counted.level}${counted.free}+${counted.plus}-${counted.minus}${counted.side ?? ''}` : '');
+const forecastKey = (counted) => (counted ? `${counted.level}${counted.free}${counted.side ?? ''}` : '');
 /**
- * The pill by a terminal's (or its bicicletário's) icon: 5 with +2 above and −4 below,
- * the physicists' notation for "about 5, maybe 2 more or 4 fewer". The range tells it
- * from a count. `side` is where it hangs: below (the default), above, right or left.
+ * The pill by a terminal's (or its bicicletário's) icon: one number, like a station's
+ * count (the range is in the popup). `side` is where it hangs: below (the default),
+ * above, right or left.
  */
 function forecastPill(counted) {
-  return counted
-    ? `<span class="spaces-pill forecast ${counted.level} ${counted.side ?? 'below'}">${counted.free}<span class="spaces-range"><span>+${counted.plus}</span><span>−${counted.minus}</span></span></span>`
-    : '';
+  return counted ? `<span class="spaces-pill ${counted.level} ${counted.side ?? 'below'}">${counted.free}</span>` : '';
 }
 
 // The pill goes below the icon unless it would cover a neighbour (Terminal Pirituba sits
 // right above its train station): then above, to the right or to the left, whichever is
 // free first. Worked out on screen, so it follows the zoom and the map's rotation.
 const PILL_SIDES = ['below', 'above', 'right', 'left'];
-const PILL_HEIGHT = 24;
-const pillWidth = (counted) => 12 + 7.5 * String(counted.free).length + 6.5 * (1 + Math.max(String(counted.plus).length, String(counted.minus).length));
+const PILL_HEIGHT = 16;
+const pillWidth = (counted) => 9 + 7.5 * String(counted.free).length;
 const STATION_PILL = { width: 30, height: 18 }; // a station's count, under its icon
 
 /** Screen boxes of what a pill mustn't cover: station, terminal and parking symbols, and the stations' counts. */

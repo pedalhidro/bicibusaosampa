@@ -675,24 +675,6 @@
             ]
           }
         }
-      },
-      "spaces-range": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{ref.font.family.system}",
-          "fontSize": "{ref.font.size.10}",
-          "fontWeight": "{ref.font.weight.700}",
-          "letterSpacing": "{ref.font.tracking.none}",
-          "lineHeight": "{ref.font.line-height.none}"
-        },
-        "$description": "Faixa da previsão de vagas ao lado do número, sob o ícone do terminal: quantas a mais (em cima) e a menos (embaixo), na notação dos físicos.",
-        "$extensions": {
-          "info.bicisampa": {
-            "usage": [
-              "font"
-            ]
-          }
-        }
       }
     }
   }

@@ -233,8 +233,7 @@ export const tokens = {
         "leg": "0.5px"
       },
       "badge": "700 10px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
-      "spaces": "700 12px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
-      "spacesRange": "700 10px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+      "spaces": "700 12px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
     }
   },
   "brand": {

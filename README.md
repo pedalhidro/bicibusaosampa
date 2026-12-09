@@ -59,8 +59,7 @@ Mapa ao vivo dos ônibus e trilhos da Grande São Paulo que levam bicicleta, em
 
   Nos terminais de ônibus da SPTrans com bicicletário, o número junto ao ícone do
   terminal é uma **previsão** de vagas livres para a próxima hora: 🟢 verde quando deve
-  ter vaga, 🟡 amarelo quando pode lotar. Os números pequenos ao lado, na notação dos
-  físicos (5 com +2 em cima e −4 embaixo), dizem quantas pode haver a mais ou a menos.
+  ter vaga, 🟡 amarelo quando pode lotar.
   O número fica embaixo do ícone; se ali cobriria um vizinho (uma estação colada ao
   terminal), vai para cima ou para o lado. O popup do terminal traz
   a faixa em volta desse número e o gráfico das próximas 24 horas. Não é contagem ao vivo: é uma tabela
