@@ -465,7 +465,6 @@ Não edite à mão: o teste confere.
 | `map.label.tracking.leg` | `0.5px` | Letras um pouco abertas: o contorno grosso fecha o espaço entre elas. |
 | `map.label.badge` | `700 10px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | Número 1, 2… nos ícones de trecho quando há mais de uma condução do mesmo tipo. |
 | `map.label.spaces` | `700 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | Número de vagas livres do bicicletário, sob o ícone da estação. |
-| `map.label.spaces-range` | `700 10px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | Faixa da previsão de vagas ao lado do número, sob o ícone do terminal: quantas a mais (em cima) e a menos (embaixo), na notação dos físicos. |
 <!-- /tokens:map -->
 
 ### App (`brand`)
