@@ -201,7 +201,7 @@ ${jsonLdText}
     </ul>
     <p>O bicicletário é uma casinha e aparece a partir do zoom 12; o paraciclo é um círculo e aparece a partir do zoom 14. Estacionamentos privados ficam de fora.</p>
     <p class="note">O número de vagas livres mostrado nas estações da ViaQuatro e da ViaMobilidade é, por enquanto, simulado, em teste, até a integração com a operadora.</p>
-    <p>Nos terminais de ônibus da SPTrans com bicicletário, o popup do terminal traz uma previsão de vagas livres para a próxima hora e para as 24 horas seguintes. Não é contagem ao vivo: ela vem dos registros de entrada e saída cedidos pela Secretaria Municipal de Mobilidade Urbana e Transporte pela Lei de Acesso à Informação (pedido 105831), até 2 de dezembro de 2026. Quando o bicicletário já chegou perto da lotação naquele horário, o aviso é "Pode lotar".</p>
+    <p>Nos terminais de ônibus da SPTrans com bicicletário, o número sob o ícone do terminal, com um ≈ na frente, é uma previsão de vagas livres para a próxima hora; o popup do terminal traz a faixa em volta desse número e as 24 horas seguintes. Não é contagem ao vivo: ela vem dos registros de entrada e saída cedidos pela Secretaria Municipal de Mobilidade Urbana e Transporte pela Lei de Acesso à Informação (pedido 105831), até 2 de dezembro de 2026. Quando o bicicletário já chegou perto da lotação naquele horário, o aviso é "Pode lotar".</p>
 
     <h2>Como usar o mapa</h2>
     <ul>
