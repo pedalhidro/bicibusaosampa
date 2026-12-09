@@ -36,8 +36,11 @@ test('every entry of terminal-spaces.json is one terminal or one bicicletário o
       assert.equal(found[0].kind, 'sptrans');
     } else {
       const found = parking.filter((x) => x.name === t.parking && x.kind === 'bicicletario');
-      assert.equal(found.length, 1, `"${t.parking}": ${found.length} bicicletários of that name in bike-parking.geojson`);
+      // With `at` the map draws the bicicletário itself: it mustn't be in the parking data too.
+      assert.equal(found.length, t.at ? 0 : 1, `"${t.parking}": ${found.length} bicicletários of that name in bike-parking.geojson`);
+      if (t.at) assert.ok(t.at.length === 2 && t.at[0] < -23 && t.at[0] > -24.1 && t.at[1] < -46 && t.at[1] > -47.3, `"${t.parking}": at must be [lat, lon] in Greater São Paulo`);
     }
+    assert.ok(t.terminal || !t.at || t.parking, 'at goes with parking');
   }
 });
 
@@ -122,6 +125,17 @@ test('Água Espraiada: may fill up overnight on a working day, has room in the a
   const afternoon = forecastNextHour(agua, sp('2026-12-09T15:30'));
   assert.equal(forecastLevel(afternoon), 'ok');
   assert.ok(afternoon.low >= 20 && afternoon.free > afternoon.low && afternoon.high > afternoon.free);
+});
+
+test('Jardim Britânia, with a week of records, still gets a careful forecast', () => {
+  const jb = entry('Terminal Jardim Britânia');
+  assert.equal(jb.capacity, 18);
+  assert.ok(jb.days < 14);
+  for (const when of ['2026-12-09T08:00', '2026-12-12T13:00', '2026-12-13T23:30']) {
+    const f = forecastNextHour(jb, sp(when));
+    assert.equal(forecastLevel(f), 'ok');
+    assert.ok(f.low >= 15 && f.free >= f.low && f.high === 18, `${when}: ${JSON.stringify(f)}`);
+  }
 });
 
 test('brDate turns the table\'s date around', () => {

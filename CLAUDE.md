@@ -196,27 +196,31 @@ append `window.__map = map;`.
       popup, the legend and the Info tab say the data is simulated; keep that until
       the real feed is in.
     - `forecast.js`: forecast of free spaces at the bicicletários of the SPTrans bus
-      terminals, for the **terminal's** popup (a "Bicicletário · previsão de vagas"
-      block like the stations' one: the coming hour with a range, then the next 24 h
-      as a chart with the range as a band). Not a count: it looks up
+      terminals, shown like the stations' count: a pill under the **terminal's** icon
+      (the number for the coming hour, with a ≈ so it doesn't read as a count) and a
+      "Bicicletário · previsão de vagas" block in its popup (the coming hour with a
+      range, then the next 24 h as a chart with the range as a band). Not a count: it looks up
       `data/terminal-spaces.json` by day type (holiday = Sunday) and hour, and takes
       the tighter of now and an hour from now. Two levels only: "Pode lotar" (yellow,
       `risk` = the bicicletário has come within 10% of its capacity at that hour
       before) or room (green); never "Lotado", which only a count can tell. Careful on
       purpose (the maintainer's choice): better a false "Pode lotar" than a false
-      promise of space. No pill on the map: a forecast under the icon would read as a
-      count.
+      promise of space.
   - `data/terminal-spaces.json`: **made outside this repo** (an analysis of the
     access records the city handed over, LAI request 105831, up to `until`): per
     terminal, bikes parked at the start of each hour (p05, p50, p95; 72 values =
     working day, Saturday, Sunday/holiday) and the `risk` hours. `terminal` is the name
     in bus-terminals.geojson; where the map has no such terminal (Água Espraiada and the
     two hidroviário terminals aren't in GeoSampa's terminal layer), `parking` is the
-    bicicletário's name in bike-parking.geojson and its own popup carries the block. A
-    test checks both resolve to exactly one feature, so a renamed terminal or
-    bicicletário in the weekly data run fails the tests. Replace the file when newer
-    records arrive; Terminal Jardim Britânia and Estação Varginha are left out (one week
-    of records; no marker).
+    bicicletário's name in bike-parking.geojson and its own icon and popup carry the
+    forecast. A `parking` with `at` ([lat, lon]) is in neither OSM nor GeoSampa yet
+    (Terminal Estação Varginha, place given by the maintainer): app.js draws that
+    bicicletário from the table. A test checks every name resolves to exactly one
+    feature (none, with `at`), so a renamed terminal or bicicletário in the weekly data
+    run, or the Varginha one arriving in OSM, fails the tests. Replace the file when
+    newer records arrive. Terminal Jardim Britânia has 8 days of records: its table
+    repeats one day for the three day types, with a range from zero to the most ever
+    seen plus 25%; the popup says "só 8 dias".
   - `data/bike-spaces.json`: **hand-edited** list of the stations whose bicicletário
     counts its spaces: `station` (the name in rail.geojson; a test checks it resolves
     to exactly one station on that `line`) and `capacity` (from OSM).
@@ -404,12 +408,18 @@ it). The rules below are what the colours *mean*; the tokens hold the values.
   spot within 150 m of the station). The bicicletário's own icon and popup don't
   carry the count (moved to the station 2026-11, at the maintainer's request).
 - **Forecast of free spaces** (SPTrans terminals in `terminal-spaces.json`,
-  `forecast.js`): in the **terminal's** popup, asked for by the maintainer 2026-12 to
-  work like the stations' block. Same chart style and the same green and yellow; the
-  band behind the line is the range. The source line always says it's a forecast, not a
-  live count. Shown only with the Bicicletários toggle on.
+  `forecast.js`): under the **terminal's** icon and in its popup, asked for by the
+  maintainer 2026-12 to work like the stations' count. The pill has the stations'
+  green and yellow (no orange: a forecast can't tell "full") and a ≈ before the number.
+  Same chart style in the popup; the band behind the line is the range. The source line
+  always says it's a forecast, not a live count. Shown only with the Bicicletários
+  toggle on, and the pill only with the stations and terminals shown. The four
+  terminals with no terminal marker carry both on their bicicletário's icon and popup,
+  the exception to the rule above.
 - **The parking popup** shows "Com cadastro" without the sentence explaining the
-  sign-up (removed 2026-11 by the maintainer); a terminal's popup still has it.
+  sign-up (removed 2026-11 by the maintainer). A terminal's popup names its
+  bicicletário with the same short label, without the distance or that sentence
+  (removed 2026-12 by the maintainer).
 - **Bus terminals:** a bus under a roof on a rounded square, coloured by operator
   (`map.terminal.sptrans`, `.emtu`, `.coach`).
 - **Low-floor buses:** small blue dots with a white ring, all lines (`map.bus.low-floor`).
