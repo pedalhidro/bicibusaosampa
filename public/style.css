@@ -421,6 +421,8 @@ details[open] > summary > .summary-chevron { transform: rotate(180deg); }
 .spaces-chart .rule { opacity: 0.6; }
 .spaces-chart .axis { fill: currentColor; opacity: 0.75; font: var(--ui-type-caption); font-variant-numeric: tabular-nums; }
 .spaces-chart .area { opacity: 0.14; }
+/* A forecast (forecast.js): the range around the expected count, behind the line. */
+.spaces-chart .band { fill: currentColor; opacity: 0.14; }
 .spaces-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .spaces-chart .now { stroke: var(--map-icon-on); stroke-width: 2; }
 /* Each stretch in the colour of its level, as on the map: with room, few left, full.
