@@ -57,9 +57,12 @@ Mapa ao vivo dos ônibus e trilhos da Grande São Paulo que levam bicicleta, em
   bicicletário está fechado. **Por enquanto esses números são simulados**, em teste,
   até a integração com a operadora; o app avisa isso no popup e na legenda.
 
-  Nos terminais de ônibus da SPTrans com bicicletário, o número embaixo do ícone do
-  terminal, com um ≈ na frente, é uma **previsão** de vagas livres para a próxima hora:
-  🟢 verde quando deve ter vaga, 🟡 amarelo quando pode lotar. O popup do terminal traz
+  Nos terminais de ônibus da SPTrans com bicicletário, o número junto ao ícone do
+  terminal é uma **previsão** de vagas livres para a próxima hora: 🟢 verde quando deve
+  ter vaga, 🟡 amarelo quando pode lotar. Os números pequenos ao lado, na notação dos
+  físicos (5 com +2 em cima e −4 embaixo), dizem quantas pode haver a mais ou a menos.
+  O número fica embaixo do ícone; se ali cobriria um vizinho (uma estação colada ao
+  terminal), vai para cima ou para o lado. O popup do terminal traz
   a faixa em volta desse número e o gráfico das próximas 24 horas. Não é contagem ao vivo: é uma tabela
   por terminal, tipo de dia e hora (`public/data/terminal-spaces.json`), calculada dos
   registros de entrada e saída cedidos pela SMT pela Lei de Acesso à Informação (pedido

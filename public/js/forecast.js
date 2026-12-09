@@ -61,6 +61,15 @@ export function forecastNextHour(entry, now = new Date()) {
   };
 }
 
+/**
+ * What goes under an icon: the free spaces expected in the coming hour, their level, and
+ * how many more (`plus`) or fewer (`minus`) there may be, as in 5 +2 −4.
+ */
+export function forecastCount(entry, now = new Date()) {
+  const f = forecastNextHour(entry, now);
+  return { free: f.free, level: forecastLevel(f), plus: f.high - f.free, minus: f.free - f.low };
+}
+
 /** The next 24 hours in 15-minute steps, from now on: [{ at, free, low, high, risk }]. */
 export function forecastSeries(entry, now = new Date()) {
   const first = Math.floor(now.getTime() / SAMPLE_MS);

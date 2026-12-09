@@ -277,6 +277,7 @@ h2 { margin: var(--ui-space-gap-lg) 0 var(--ui-space-gap-sm); font: var(--ui-typ
 .dot.low-floor { background: var(--map-bus-low-floor); border-color: var(--map-icon-on); outline: 1px solid var(--map-bus-low-floor); }
 .legend.shapes [data-parking-shape], .spaces-pill-key { flex: none; display: flex; justify-content: center; width: 25px; }
 .spaces-pill-key .spaces-pill { position: static; translate: none; }
+.spaces-pill-key.wide { width: auto; }
 
 /* ------------------------------------------------------------ menu sections */
 
@@ -399,6 +400,14 @@ details[open] > summary > .summary-chevron { transform: rotate(180deg); }
 }
 .spaces-pill.few { background: var(--map-parking-few); }
 .spaces-pill.full { background: var(--map-parking-full); }
+/* A forecast (forecast.js) carries its range beside the number, as physicists write it:
+   how many more there may be on top, how many fewer below. */
+.spaces-pill.forecast { display: flex; gap: var(--ui-space-gap-2xs); align-items: center; white-space: nowrap; }
+.spaces-range { display: flex; flex-direction: column; font: var(--map-label-spaces-range); font-variant-numeric: tabular-nums; text-align: left; }
+/* Where it would cover a neighbour below, the pill hangs above or beside the icon (app.js picks). */
+.spaces-pill.above { top: auto; bottom: calc(100% - var(--ui-space-gap-sm) + var(--ui-space-gap-2xs)); }
+.spaces-pill.right { top: 50%; left: calc(100% - var(--ui-space-gap-sm) + var(--ui-space-gap-2xs)); translate: 0 -50%; }
+.spaces-pill.left { top: 50%; left: auto; right: calc(100% - var(--ui-space-gap-sm) + var(--ui-space-gap-2xs)); translate: 0 -50%; }
 
 .leaflet-popup-content { font: var(--ui-type-body-sm); }
 .leaflet-popup-content h3 { margin: 0 0 var(--ui-space-gap-xs); font: var(--ui-type-heading); }

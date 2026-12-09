@@ -187,6 +187,8 @@
   --map-label-badge-tracking: var(--ref-font-tracking-none);
   --map-label-spaces: var(--ref-font-weight-700) var(--ref-font-size-12)/var(--ref-font-line-height-none) var(--ref-font-family-system);
   --map-label-spaces-tracking: var(--ref-font-tracking-none);
+  --map-label-spaces-range: var(--ref-font-weight-700) var(--ref-font-size-10)/var(--ref-font-line-height-none) var(--ref-font-family-system);
+  --map-label-spaces-range-tracking: var(--ref-font-tracking-none);
   --brand-theme: var(--ref-color-teal-700);
   --brand-splash: var(--ref-color-teal-700);
   --ui-surface-page: var(--ref-color-white);

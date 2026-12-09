@@ -1,7 +1,7 @@
 // Bici Busão Sampa — live map of the buses and rail lines that carry bicycles in Greater São Paulo.
 
 import { headingOfMove, headingOnRoute, iconTransform } from './heading.js';
-import { brDate, FORECAST_LABEL, forecastLevel, forecastNextHour, forecastSeries, mountForecast } from './forecast.js';
+import { brDate, FORECAST_LABEL, forecastCount, forecastLevel, forecastNextHour, forecastSeries, mountForecast } from './forecast.js';
 import { DEFAULT_VIEW, initLocate } from './locate.js';
 import { offsetPolylineClass } from './offset.js';
 import { ACCESS, parkingStatus } from './parking.js';
@@ -528,9 +528,9 @@ const TERMINAL_KINDS = {
   rodoviario: { color: MAP.terminal.coach, label: 'Terminal rodoviário' },
 };
 const terminalIcons = {};
-/** `counted`: { free, level } to write the forecast of its bicicletário under the icon. */
+/** `counted`: forecastCount() to write the forecast of its bicicletário under the icon. */
 function terminalIcon(kind, counted = null) {
-  terminalIcons[`${kind}|${counted ? `${counted.free}${counted.level}` : ''}`] ??= L.divIcon({
+  terminalIcons[`${kind}|${forecastKey(counted)}`] ??= L.divIcon({
     className: 'terminal-icon',
     html: `<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">
       <rect x="1" y="1" width="20" height="20" rx="4" fill="${TERMINAL_KINDS[kind].color}" stroke="${MAP.icon.on}" stroke-width="1.5"/>
@@ -542,7 +542,7 @@ function terminalIcon(kind, counted = null) {
     iconSize: [34, 34], // tap target around the 22 px symbol
     iconAnchor: [17, 17],
   });
-  return terminalIcons[`${kind}|${counted ? `${counted.free}${counted.level}` : ''}`];
+  return terminalIcons[`${kind}|${forecastKey(counted)}`];
 }
 
 function terminalPopup(t) {
@@ -555,6 +555,7 @@ function terminalPopup(t) {
 }
 
 const terminalMarkers = new Map(); // terminal name -> marker (with .kind), for those with a forecast
+const allTerminalMarkers = [];
 function addTerminals(geo) {
   for (const { properties: t, geometry } of geo.features) {
     if (!TERMINAL_KINDS[t.kind]) continue;
@@ -566,6 +567,7 @@ function addTerminals(geo) {
       .on('popupclose', () => focusSpot(null))
       .addTo(stationLayer);
     marker.kind = t.kind;
+    allTerminalMarkers.push(marker);
     if (forecastByTerminal.has(t.name)) terminalMarkers.set(t.name, marker);
   }
   renderForecast();
@@ -981,9 +983,9 @@ const parkingSvg = (kind, fill, closed = false) => {
 for (const el of document.querySelectorAll('[data-parking-shape]')) el.innerHTML = parkingSvg(el.dataset.parkingShape, MAP.parking.customers);
 
 const parkingIcons = new Map();
-/** `counted`: { free, level } for a terminal's bicicletário that carries the forecast itself. */
+/** `counted`: forecastCount() for a terminal's bicicletário that carries the forecast itself. */
 function parkingIcon(kind, colorKey, counted = null) {
-  const key = `${kind}|${colorKey}|${counted ? `${counted.free}${counted.level}` : ''}`;
+  const key = `${kind}|${colorKey}|${forecastKey(counted)}`;
   if (!parkingIcons.has(key)) {
     parkingIcons.set(key, L.divIcon({
       className: 'parking-icon',
@@ -1057,16 +1059,20 @@ function showParkingInView() {
 map.on('moveend overlayadd', showParkingInView);
 
 /** Recolours the parking markers that opened or closed since the last call. */
-function renderParking() {
+function renderParking(markers = parkingMarkers) {
   const now = new Date();
-  for (const { marker, props } of parkingMarkers) {
+  for (const { marker, props } of markers) {
     const { colorKey } = parkingStatus(props, now);
-    // The forecast under the icon, for the terminals whose bicicletário carries it; not while closed.
+    // The forecast by the icon, for the terminals whose bicicletário carries it; not while closed.
     const entry = colorKey !== 'closed' && bicicletariosShown() ? forecastByParking.get(props.name) : null;
-    const icon = parkingIcon(props.kind, colorKey, entry ? forecastCount(entry, now) : null);
+    const counted = entry ? forecastCount(entry, now) : null;
+    if (counted) counted.side = pillSide(marker, PARKING_SHAPES[props.kind].size / 2, counted, pillObstacles());
+    const icon = parkingIcon(props.kind, colorKey, counted);
     if (marker.options.icon !== icon) marker.setIcon(icon);
   }
 }
+/** Only the few bicicletários that carry a forecast: cheap enough to redo while the map turns. */
+const renderParkingForecast = () => renderParking(parkingMarkers.filter(({ props }) => forecastByParking.has(props.name)));
 
 // ---------------------------------------------------------------- free spaces
 
@@ -1164,8 +1170,8 @@ async function loadSpacesChart(popup, name) {
 
 // Bicicletários of the SPTrans bus terminals (data/terminal-spaces.json, forecast.js):
 // not a count but a forecast from past access records, shown like the stations' count:
-// a pill under the terminal's icon (with a ≈) and a block in its popup with the coming
-// hour and the next 24 hours as a chart. Where the map has no marker for the terminal,
+// a pill by the terminal's icon (the number with its range) and a block in its popup
+// with the coming hour and the next 24 hours as a chart. Where the map has no marker for the terminal,
 // the bicicletário's own icon and popup carry it. It's bike information, so it follows
 // the Bicicletários toggle.
 const forecastByTerminal = new Map(forecastConfig.terminals.filter((t) => t.terminal).map((t) => [t.terminal, t]));
@@ -1173,26 +1179,78 @@ const forecastByParking = new Map(forecastConfig.terminals.filter((t) => t.parki
 // A terminal with few days of records says so: its range is less sure.
 const FORECAST_FEW_DAYS = 60;
 
-/** What goes under an icon: the free spaces expected in the coming hour and their level. */
-function forecastCount(entry, now = new Date()) {
-  const f = forecastNextHour(entry, now);
-  return { free: f.free, level: forecastLevel(f) };
-}
-/** The pill under a terminal's (or its bicicletário's) icon. The ≈ tells it from a count. */
+/** One icon per distinct pill. */
+const forecastKey = (counted) => (counted ? `${counted.level}${counted.free}+${counted.plus}-${counted.minus}${counted.side ?? ''}` : '');
+/**
+ * The pill by a terminal's (or its bicicletário's) icon: 5 with +2 above and −4 below,
+ * the physicists' notation for "about 5, maybe 2 more or 4 fewer". The range tells it
+ * from a count. `side` is where it hangs: below (the default), above, right or left.
+ */
 function forecastPill(counted) {
-  return counted ? `<span class="spaces-pill ${counted.level}">≈${counted.free}</span>` : '';
+  return counted
+    ? `<span class="spaces-pill forecast ${counted.level} ${counted.side ?? 'below'}">${counted.free}<span class="spaces-range"><span>+${counted.plus}</span><span>−${counted.minus}</span></span></span>`
+    : '';
+}
+
+// The pill goes below the icon unless it would cover a neighbour (Terminal Pirituba sits
+// right above its train station): then above, to the right or to the left, whichever is
+// free first. Worked out on screen, so it follows the zoom and the map's rotation.
+const PILL_SIDES = ['below', 'above', 'right', 'left'];
+const PILL_HEIGHT = 24;
+const pillWidth = (counted) => 12 + 7.5 * String(counted.free).length + 6.5 * (1 + Math.max(String(counted.plus).length, String(counted.minus).length));
+const STATION_PILL = { width: 30, height: 18 }; // a station's count, under its icon
+
+/** Screen boxes of what a pill mustn't cover: station, terminal and parking symbols, and the stations' counts. */
+function pillObstacles() {
+  const boxes = [];
+  const add = (marker, width, height, dy = 0) => {
+    const p = map.latLngToContainerPoint(marker.getLatLng());
+    boxes.push({ marker, x0: p.x - width / 2, x1: p.x + width / 2, y0: p.y + dy - height / 2, y1: p.y + dy + height / 2 });
+  };
+  if (map.hasLayer(stationLayer)) {
+    for (const [name, marker] of stationMarkers) {
+      const n = Math.max(1, marker.modes.length);
+      add(marker, 16 * n + 2 * (n - 1), 16);
+      if (spaces[name] && spacesShown()) add(marker, STATION_PILL.width, STATION_PILL.height, 8 + STATION_PILL.height / 2);
+    }
+    for (const marker of allTerminalMarkers) add(marker, 22, 22);
+  }
+  for (const { marker, props, layer } of parkingMarkers) {
+    if (layer.hasLayer(marker)) add(marker, PARKING_SHAPES[props.kind].size, PARKING_SHAPES[props.kind].size);
+  }
+  return boxes;
+}
+
+/** The first side where the pill of `marker` (symbol half-size `half`) covers nothing; the box is then taken. */
+function pillSide(marker, half, counted, obstacles) {
+  const c = map.latLngToContainerPoint(marker.getLatLng());
+  const w = pillWidth(counted), h = PILL_HEIGHT;
+  const boxOf = {
+    below: { x0: c.x - w / 2, x1: c.x + w / 2, y0: c.y + half, y1: c.y + half + h },
+    above: { x0: c.x - w / 2, x1: c.x + w / 2, y0: c.y - half - h, y1: c.y - half },
+    right: { x0: c.x + half, x1: c.x + half + w, y0: c.y - h / 2, y1: c.y + h / 2 },
+    left: { x0: c.x - half - w, x1: c.x - half, y0: c.y - h / 2, y1: c.y + h / 2 },
+  };
+  const free = (b) => !obstacles.some((o) => o.marker !== marker && o.x0 < b.x1 && o.x1 > b.x0 && o.y0 < b.y1 && o.y1 > b.y0);
+  const side = PILL_SIDES.find((s) => free(boxOf[s])) ?? 'below';
+  obstacles.push({ marker: null, ...boxOf[side] });
+  return side;
 }
 
 /** Puts the forecast under each terminal that has one, or takes it away with the toggle off. */
 function renderForecast() {
   const on = spacesShown();
   const now = new Date();
+  const obstacles = on ? pillObstacles() : [];
   for (const [name, marker] of terminalMarkers) {
-    const icon = terminalIcon(marker.kind, on ? forecastCount(forecastByTerminal.get(name), now) : null);
+    const counted = on ? forecastCount(forecastByTerminal.get(name), now) : null;
+    if (counted) counted.side = pillSide(marker, 11, counted, obstacles);
+    const icon = terminalIcon(marker.kind, counted);
     if (marker.options.icon !== icon) marker.setIcon(icon);
   }
 }
-map.on('zoomend overlayadd overlayremove', () => { renderForecast(); renderParking(); });
+// The zoom, the rotation and the parking spots in view all change what a pill may cover.
+map.on('zoomend moveend rotate overlayadd overlayremove', () => { renderForecast(); renderParkingForecast(); });
 
 /** The forecast block of a popup: the coming hour in words, then the chart's place. */
 function forecastHtml(entry) {
