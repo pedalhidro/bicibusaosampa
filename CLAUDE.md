@@ -198,8 +198,8 @@ append `window.__map = map;`.
     - `forecast.js`: forecast of free spaces at the bicicletários of the SPTrans bus
       terminals, shown like the stations' count: a pill by the **terminal's** icon
       (one number, the free spaces expected in the coming hour) and a
-      "Bicicletário · previsão de vagas" block in its popup (the coming hour with a
-      range, then the next 24 h as a chart with the range as a band). Not a count: it looks up
+      short block in its popup (one line for the coming hour with its range, then the
+      next 24 h as a chart with the range as a band). Not a count: it looks up
       `data/terminal-spaces.json` by day type (holiday = Sunday) and hour, and takes
       the tighter of now and an hour from now. Two levels only: "Pode lotar" (yellow,
       `risk` = the bicicletário has come within 10% of its capacity at that hour
@@ -416,7 +416,13 @@ it). The rules below are what the colours *mean*; the tokens hold the values.
   the icon unless it would cover a station, terminal or parking symbol there (Terminal
   Pirituba, right above its station): then above, right or left, the first that's free
   (`pillSide()` in app.js, on screen, redone on zoom, move and rotation).
-  Same chart style in the popup; the band behind the line is the range. The source line
+  Same chart style in the popup; the band behind the line is the range. The popup is
+  kept small for phones (the maintainer's ask, 2026-12: it took half an iPhone screen):
+  a short operator label ("SPTrans") before the address, one line for the bicicletário
+  ("Bicicletário · Com cadastro · 90 vagas", no name), one for the coming hour ("33
+  livres na próxima hora (26 a 43)", which shows the touched moment while a finger is on
+  the chart, so there's no readout line under it), a shorter chart, and one source line
+  for the forecast and GeoSampa. Don't add lines back. The source line
   always says it's a forecast, not a live count. Shown only with the Bicicletários
   toggle on, and the pill only with the stations and terminals shown. The four
   terminals with no terminal marker carry both on their bicicletário's icon and popup,
