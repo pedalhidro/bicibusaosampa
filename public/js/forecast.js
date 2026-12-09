@@ -100,8 +100,8 @@ export function forecastSummary(series) {
 
 // Drawn 1:1 in the popup, like the stations' chart. Colours and type come from
 // style.css (.spaces-chart).
-const W = 260, H = 96;
-const PLOT = { left: 26, right: 250, top: 8, bottom: 76 };
+const W = 260, H = 84;
+const PLOT = { left: 26, right: 250, top: 8, bottom: 64 };
 
 function scales(series, capacity) {
   const t0 = series[0].at, span = series.at(-1).at - t0 || 1;
@@ -149,18 +149,32 @@ export function forecastChart(series, capacity) {
 }
 
 /**
- * Draws the chart into `el` with a line of text under it: the summary, or, while a
- * finger or the mouse is over the chart, the time, the expected count and its range at
- * that point. When some stretch may fill up, a key names the two colours.
+ * One line for a moment of the forecast, as HTML, short enough for a phone: the level's
+ * dot, the expected free spaces and their range, as in "33 livres na próxima hora (26 a
+ * 43)". `lead` goes before (a time), `tail` after the count.
  */
-export function mountForecast(el, series, capacity) {
+export function forecastLine(s, { lead = '', tail = '' } = {}) {
+  const level = forecastLevel(s);
+  const free = `${s.free} ${s.free === 1 ? 'livre' : 'livres'}`;
+  const count = level === 'ok' ? `<b>${free}</b>` : `<b>${FORECAST_LABEL.few}</b> · ${free}`;
+  // The range never breaks across lines.
+  return `<span class="dot inline ${level}"></span> ${lead}${count}${tail} (${s.low}&nbsp;a&nbsp;${s.high})`;
+}
+
+/**
+ * Draws the chart into `el`. `head` is the popup's line about the coming hour: while a
+ * finger or the mouse is over the chart it tells the time, the expected count and its
+ * range at that point instead (no line of its own under the chart: the popup has to
+ * stay small on a phone). When some stretch may fill up, a key names the two colours.
+ */
+export function mountForecast(el, series, capacity, head) {
   if (series.length < 2) { el.textContent = 'Sem previsão agora'; return; }
-  const summary = forecastSummary(series);
+  const summary = head?.innerHTML;
   const key = series.some((s) => s.risk)
     ? `<p class="spaces-key">${Object.keys(FORECAST_LABEL).filter((l) => series.some((s) => forecastLevel(s) === l)).map((l) => `<span><span class="dot inline ${l}"></span> ${FORECAST_LABEL[l]}</span>`).join('')}</p>`
     : '';
-  el.innerHTML = `${forecastChart(series, capacity)}${key}<p class="spaces-readout" aria-hidden="true">${summary}</p>`;
-  const svg = el.querySelector('svg'), probe = el.querySelector('.probe'), readout = el.querySelector('.spaces-readout');
+  el.innerHTML = `${forecastChart(series, capacity)}${key}`;
+  const svg = el.querySelector('svg'), probe = el.querySelector('.probe');
   const { x, y } = scales(series, capacity);
   const show = (e) => {
     const box = svg.getBoundingClientRect();
@@ -170,11 +184,11 @@ export function mountForecast(el, series, capacity) {
     probe.querySelector('circle').setAttribute('cy', n(y(s.free)));
     probe.querySelector('circle').setAttribute('class', `now ${forecastLevel(s)}`);
     probe.setAttribute('visibility', 'visible');
-    readout.textContent = `${clock(s.at)} · ${s.risk ? `${FORECAST_LABEL.few} · ` : ''}cerca de ${freeText(s.free)} (entre ${s.low} e ${s.high})`;
+    if (head) head.innerHTML = forecastLine(s, { lead: `${clock(s.at)} · ` });
   };
   const hide = () => {
     probe.setAttribute('visibility', 'hidden');
-    readout.textContent = summary;
+    if (head) head.innerHTML = summary;
   };
   svg.addEventListener('pointerdown', show);
   svg.addEventListener('pointermove', show);

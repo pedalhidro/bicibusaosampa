@@ -1,7 +1,7 @@
 // Bici Busão Sampa — live map of the buses and rail lines that carry bicycles in Greater São Paulo.
 
 import { headingOfMove, headingOnRoute, iconTransform } from './heading.js';
-import { brDate, FORECAST_LABEL, forecastCount, forecastLevel, forecastNextHour, forecastSeries, mountForecast } from './forecast.js';
+import { brDate, forecastCount, forecastLine, forecastNextHour, forecastSeries, mountForecast } from './forecast.js';
 import { DEFAULT_VIEW, initLocate } from './locate.js';
 import { offsetPolylineClass } from './offset.js';
 import { ACCESS, parkingStatus } from './parking.js';
@@ -523,9 +523,10 @@ async function refreshLive() {
 // SPTrans, EMTU and coach terminals (GeoSampa): a bus under a roof on a square in the
 // operator's colour, with the stations (same toggle, same zoom). Few, so not culled.
 const TERMINAL_KINDS = {
-  sptrans: { color: MAP.terminal.sptrans, label: 'Terminal de ônibus SPTrans' },
-  emtu: { color: MAP.terminal.emtu, label: 'Terminal metropolitano (EMTU)' },
-  rodoviario: { color: MAP.terminal.coach, label: 'Terminal rodoviário' },
+  // Short on purpose: the name above already says "Terminal", and the popup has to fit a phone.
+  sptrans: { color: MAP.terminal.sptrans, label: 'SPTrans' },
+  emtu: { color: MAP.terminal.emtu, label: 'Metropolitano (EMTU)' },
+  rodoviario: { color: MAP.terminal.coach, label: 'Rodoviário' },
 };
 const terminalIcons = {};
 /** `counted`: forecastCount() to write the forecast of its bicicletário under the icon. */
@@ -547,11 +548,17 @@ function terminalIcon(kind, counted = null) {
 
 function terminalPopup(t) {
   const lot = t.parking;
+  const entry = forecastShown() ? forecastByTerminal.get(t.name) : null;
+  const dot = lot ? `<span class="dot inline" style="background:${PARKING_COLORS[lot.access] ?? PARKING_COLORS.cadastro}"></span> ` : '';
+  const access = lot && ACCESS[lot.access] ? ` · ${ACCESS[lot.access].label}` : '';
+  // With a forecast the bicicletário gets one line (no name: it's the terminal's) and
+  // the two sources share one, so the popup stays small on a phone.
+  const parking = entry ? forecastHtml(entry, `<p class="spaces-title">${dot}<b>Bicicletário</b>${access} · ${entry.capacity} vagas</p>`)
+    : lot ? `<p>${dot}<b>${esc(lot.name)}</b>${access}</p>` : '';
   return `<h3>${esc(t.name)}</h3>
     <p class="first meta">${TERMINAL_KINDS[t.kind].label}${t.address ? ` · ${esc(t.address)}` : ''}</p>
-    ${lot ? `<p><span class="dot inline" style="background:${PARKING_COLORS[lot.access] ?? PARKING_COLORS.cadastro}"></span> <b>${esc(lot.name)}</b>${ACCESS[lot.access] ? ` · ${ACCESS[lot.access].label}` : ''}</p>` : ''}
-    ${forecastHtml(forecastByTerminal.get(t.name))}
-    <p class="meta source">Fonte: GeoSampa (Prefeitura de SP)</p>`;
+    ${parking}
+    <p class="meta source">${entry ? `${forecastSource(entry)} · GeoSampa` : 'Fonte: GeoSampa (Prefeitura de SP)'}</p>`;
 }
 
 const terminalMarkers = new Map(); // terminal name -> marker (with .kind), for those with a forecast
@@ -999,6 +1006,7 @@ function parkingIcon(kind, colorKey, counted = null) {
 
 function parkingPopup(p) {
   const s = parkingStatus(p);
+  const entry = forecastShown() ? forecastByParking.get(p.name) : null;
   const facts = [p.operator, p.capacity && `${p.capacity} vagas`, p.covered && 'coberto'].filter(Boolean);
   // "Com cadastro" goes without its explanation here (the maintainer's choice, 2026-11),
   // and since 2026-12 in a terminal's popup too.
@@ -1010,8 +1018,8 @@ function parkingPopup(p) {
     ${facts.length ? `<p class="first meta">${esc(facts.join(' · '))}</p>` : ''}
     <p><span class="dot inline" style="background:${PARKING_COLORS[p.access]}"></span> <b>${ACCESS[p.access].label}</b>${notes.length ? `<br>${esc(notes.join(' '))}` : ''}</p>
     ${s.detail ? `<p>${s.open === false ? '<span class="dot inline closed"></span> ' : ''}${esc(s.detail)}</p>` : ''}
-    ${forecastHtml(forecastByParking.get(p.name))}
-    <p class="meta source">Fonte: ${source}</p>`;
+    ${forecastHtml(entry)}
+    <p class="meta source">${entry ? `${forecastSource(entry)}${p.source === 'smt' ? '' : ` · ${source}`}` : `Fonte: ${source}`}</p>`;
 }
 
 const parkingMarkers = []; // [{ marker, props, layer }]
@@ -1251,24 +1259,32 @@ function renderForecast() {
 map.on('zoomend moveend rotate overlayadd overlayremove', () => { renderForecast(); renderParkingForecast(); });
 
 /** The forecast block of a popup: the coming hour in words, then the chart's place. */
-function forecastHtml(entry) {
-  if (!entry || !map.hasLayer(bicicletarioGroup)) return '';
-  const f = forecastNextHour(entry);
-  const level = forecastLevel(f);
-  const range = `entre ${f.low} e ${f.high}`;
-  const text = level === 'ok' ? `<b>Cerca de ${freeText(f.free)}</b> de ${f.capacity} na próxima hora (${range})`
-    : `<b>${FORECAST_LABEL.few}</b> · cerca de ${f.free} de ${f.capacity} vagas livres na próxima hora (${range})`;
+/** The forecast is bike information: only with the Bicicletários toggle on. */
+const forecastShown = () => map.hasLayer(bicicletarioGroup);
+
+/**
+ * The forecast block of a popup, kept short for phones: `title` (a terminal's line about
+ * its bicicletário), the coming hour in one line, and the next 24 h as a chart. Touching
+ * the chart puts that moment in the line.
+ */
+function forecastHtml(entry, title = '') {
+  if (!entry) return '';
+  return `${title}
+    <p class="${title ? 'sub' : 'spaces-title'} spaces-head" data-forecast-head>${forecastLine(forecastNextHour(entry), { tail: ' na próxima hora' })}</p>
+    <div class="spaces-chart forecast" data-forecast-chart>Carregando a previsão…</div>`;
+}
+
+/** The forecast's source, for a popup's source line: it always says it's not a count. */
+function forecastSource(entry) {
   const few = entry.days < FORECAST_FEW_DAYS ? `, só ${entry.days} dias` : '';
-  return `<p class="spaces-title"><b>Bicicletário</b> · previsão de vagas</p>
-    <p class="sub"><span class="dot inline" style="background:${SPACES_COLORS[level]}"></span> ${text}</p>
-    <div class="spaces-chart" data-forecast-chart>Carregando a previsão…</div>
-    <p class="meta source">Previsão, não contagem ao vivo: registros de acesso até ${brDate(forecastConfig.until)}${few} (SMT, via LAI)</p>`;
+  return `Previsão, não contagem ao vivo: acessos até ${brDate(forecastConfig.until)}${few} (SMT, via LAI)`;
 }
 
 /** Fills the chart of an open popup that has a forecast block. */
 function loadForecastChart(popup, entry) {
-  const el = popup.getElement()?.querySelector('[data-forecast-chart]');
-  if (el && entry) mountForecast(el, forecastSeries(entry), entry.capacity);
+  const root = popup.getElement();
+  const el = root?.querySelector('[data-forecast-chart]');
+  if (el && entry) mountForecast(el, forecastSeries(entry), entry.capacity, root.querySelector('[data-forecast-head]'));
 }
 
 // ---------------------------------------------------------------- clock & panel

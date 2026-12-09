@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { brDate, forecastChart, forecastCount, forecastLevel, forecastNextHour, forecastRuns, forecastSeries, forecastSummary, parkedAt } from '../public/js/forecast.js';
+import { brDate, forecastChart, forecastCount, forecastLevel, forecastLine, forecastNextHour, forecastRuns, forecastSeries, forecastSummary, parkedAt } from '../public/js/forecast.js';
 
 // São Paulo is UTC-3 all year.
 const sp = (iso) => new Date(`${iso}-03:00`);
@@ -96,6 +96,17 @@ test('the count by the icon is one number and its level', () => {
   const agua = forecastCount(entry('Bicicletário Terminal Água Espraiada'), sp('2026-12-09T23:30'));
   assert.equal(agua.level, 'few');
   assert.deepEqual(Object.keys(agua), ['free', 'level']);
+});
+
+test("the popup's line is short: the level, the count and its range", () => {
+  const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+  const ok = forecastNextHour(toy, sp('2026-12-09T15:00'));
+  assert.equal(text(forecastLine(ok, { tail: ' na próxima hora' })), '60 livres na próxima hora (50 a 70)');
+  assert.match(forecastLine(ok), /class="dot inline ok"/);
+  // At risk, the level comes in words too, not only in the dot's colour.
+  const few = { free: 1, low: 0, high: 12, risk: true };
+  assert.equal(text(forecastLine(few, { lead: '05:00 · ' })), '05:00 · Pode lotar · 1 livre (0 a 12)');
+  assert.match(forecastLine(few), /class="dot inline few"/);
 });
 
 test('the next 24 h come in 15-minute steps from now, within the capacity', () => {

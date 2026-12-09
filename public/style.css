@@ -420,6 +420,7 @@ details[open] > summary > .summary-chevron { transform: rotate(180deg); }
    own text colour, not the interface's. The height is held while the chart loads. */
 .leaflet-popup-content .spaces-title { margin: var(--ui-space-gap-md) 0 0; }
 .spaces-chart { min-height: 120px; margin: var(--ui-space-gap-sm) 0 0; }
+.spaces-chart.forecast { min-height: 84px; margin-top: var(--ui-space-gap-xs); } /* shorter, and no line under it: the popup has to fit a phone */
 .spaces-chart svg { display: block; touch-action: none; cursor: crosshair; }
 .spaces-chart .grid, .spaces-chart .rule { fill: none; stroke: currentColor; opacity: 0.2; }
 .spaces-chart .rule { opacity: 0.6; }
@@ -431,8 +432,8 @@ details[open] > summary > .summary-chevron { transform: rotate(180deg); }
 .spaces-chart .now { stroke: var(--map-icon-on); stroke-width: 2; }
 /* Each stretch in the colour of its level, as on the map: with room, few left, full.
    Yellow and orange are pale on white, so those stretches are thicker and fuller. */
-.spaces-chart :is(.area, .now).ok, .spaces-key .dot.ok { fill: var(--map-parking-room); background: var(--map-parking-room); }
-.spaces-chart :is(.area, .now).few, .spaces-key .dot.few { fill: var(--map-parking-few); background: var(--map-parking-few); }
+.spaces-chart :is(.area, .now).ok, :is(.spaces-key, .spaces-head) .dot.ok { fill: var(--map-parking-room); background: var(--map-parking-room); }
+.spaces-chart :is(.area, .now).few, :is(.spaces-key, .spaces-head) .dot.few { fill: var(--map-parking-few); background: var(--map-parking-few); }
 .spaces-chart :is(.area, .now).full, .spaces-key .dot.full { fill: var(--map-parking-full); background: var(--map-parking-full); }
 .spaces-chart .line.ok { stroke: var(--map-parking-room); }
 .spaces-chart .line.few { stroke: var(--map-parking-few); }
