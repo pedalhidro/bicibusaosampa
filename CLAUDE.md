@@ -196,8 +196,8 @@ append `window.__map = map;`.
       popup, the legend and the Info tab say the data is simulated; keep that until
       the real feed is in.
     - `forecast.js`: forecast of free spaces at the bicicletários of the SPTrans bus
-      terminals, shown like the stations' count: a pill under the **terminal's** icon
-      (the number for the coming hour, with a ≈ so it doesn't read as a count) and a
+      terminals, shown like the stations' count: a pill by the **terminal's** icon
+      (the number for the coming hour with its range, +more above and −fewer below) and a
       "Bicicletário · previsão de vagas" block in its popup (the coming hour with a
       range, then the next 24 h as a chart with the range as a band). Not a count: it looks up
       `data/terminal-spaces.json` by day type (holiday = Sunday) and hour, and takes
@@ -410,7 +410,13 @@ it). The rules below are what the colours *mean*; the tokens hold the values.
 - **Forecast of free spaces** (SPTrans terminals in `terminal-spaces.json`,
   `forecast.js`): under the **terminal's** icon and in its popup, asked for by the
   maintainer 2026-12 to work like the stations' count. The pill has the stations'
-  green and yellow (no orange: a forecast can't tell "full") and a ≈ before the number.
+  green and yellow (no orange: a forecast can't tell "full") and, after the number, its
+  range in the physicists' notation the maintainer asked for: +2 above and −4 below for
+  "maybe 2 more or 4 fewer" (`forecastCount()`, `map.label.spaces-range`). No ≈ (the
+  maintainer took it out): the range is what tells it from a count. The pill hangs below
+  the icon unless it would cover a station, terminal or parking symbol there (Terminal
+  Pirituba, right above its station): then above, right or left, the first that's free
+  (`pillSide()` in app.js, on screen, redone on zoom, move and rotation).
   Same chart style in the popup; the band behind the line is the range. The source line
   always says it's a forecast, not a live count. Shown only with the Bicicletários
   toggle on, and the pill only with the stations and terminals shown. The four

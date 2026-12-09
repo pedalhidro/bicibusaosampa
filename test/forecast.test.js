@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { brDate, forecastChart, forecastLevel, forecastNextHour, forecastRuns, forecastSeries, forecastSummary, parkedAt } from '../public/js/forecast.js';
+import { brDate, forecastChart, forecastCount, forecastLevel, forecastNextHour, forecastRuns, forecastSeries, forecastSummary, parkedAt } from '../public/js/forecast.js';
 
 // São Paulo is UTC-3 all year.
 const sp = (iso) => new Date(`${iso}-03:00`);
@@ -88,6 +88,18 @@ test('the coming hour takes the tighter of now and an hour from now, and rounds 
   const odd = { ...toy, p05: flat(29.6, 10, 0), p50: flat(40.4, 20, 10), p95: flat(50.6, 30, 20) };
   const h = forecastNextHour(odd, sp('2026-12-09T15:00'));
   assert.deepEqual([h.low, h.free, h.high], [49, 60, 71]);
+});
+
+test('the count under the icon carries how many more or fewer there may be', () => {
+  // Wednesday 15:00: 40 parked, 30 to 50, of 100.
+  assert.deepEqual(forecastCount(toy, sp('2026-12-09T15:00')), { free: 60, level: 'ok', plus: 10, minus: 10 });
+  // Uneven on purpose: the low end rounds down, the high end up.
+  const odd = { ...toy, p05: flat(29.6, 10, 0), p50: flat(40.4, 20, 10), p95: flat(50.6, 30, 20) };
+  assert.deepEqual(forecastCount(odd, sp('2026-12-09T15:00')), { free: 60, level: 'ok', plus: 11, minus: 11 });
+  const agua = forecastCount(entry('Bicicletário Terminal Água Espraiada'), sp('2026-12-09T23:30'));
+  assert.equal(agua.level, 'few');
+  assert.equal(agua.minus, agua.free); // down to no space at all
+  assert.ok(agua.plus > 0);
 });
 
 test('the next 24 h come in 15-minute steps from now, within the capacity', () => {
