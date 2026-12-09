@@ -1,6 +1,7 @@
 // Bici Busão Sampa — live map of the buses and rail lines that carry bicycles in Greater São Paulo.
 
 import { headingOfMove, headingOnRoute, iconTransform } from './heading.js';
+import { brDate, FORECAST_LABEL, forecastLevel, forecastNextHour, forecastSeries, mountForecast } from './forecast.js';
 import { DEFAULT_VIEW, initLocate } from './locate.js';
 import { offsetPolylineClass } from './offset.js';
 import { ACCESS, parkingStatus } from './parking.js';
@@ -348,11 +349,12 @@ const railGeoPromise = getJson('data/rail.geojson').catch(() => ({ features: [] 
 const busGeoPromise = getJson('data/bus-routes.geojson').catch(() => ({ features: [] }));
 const emtuGeoPromise = getJson('data/emtu-routes.geojson').catch(() => ({ features: [] }));
 const terminalGeoPromise = getJson('data/bus-terminals.geojson').catch(() => ({ features: [] }));
-const [railConfig, busConfig, emtuConfig, spacesConfig] = await Promise.all([
+const [railConfig, busConfig, emtuConfig, spacesConfig, forecastConfig] = await Promise.all([
   getJson('data/rail-lines.json'),
   getJson('data/bike-buses.json'),
   getJson('data/emtu-seletivo.json').catch(() => ({ lines: [], rules: {} })),
   getJson('data/bike-spaces.json').catch(() => ({ stations: [] })),
+  getJson('data/terminal-spaces.json').catch(() => ({ terminals: [] })),
 ]);
 
 const state = {
@@ -547,6 +549,7 @@ function terminalPopup(t) {
   return `<h3>${esc(t.name)}</h3>
     <p class="first meta">${TERMINAL_KINDS[t.kind].label}${t.address ? ` · ${esc(t.address)}` : ''}</p>
     ${lot ? `<p><span class="dot inline" style="background:${PARKING_COLORS[lot.access] ?? PARKING_COLORS.cadastro}"></span> <b>${esc(lot.name)}</b> a ${lot.meters} m<br>${esc(ACCESS[lot.access]?.detail ?? '')}</p>` : ''}
+    ${forecastHtml(forecastByTerminal.get(t.name))}
     <p class="meta source">Fonte: GeoSampa (Prefeitura de SP)</p>`;
 }
 
@@ -557,7 +560,7 @@ function addTerminals(geo) {
     L.marker([lat, lon], { pane: 'stations', icon: terminalIcon(t.kind), keyboard: false })
       .bindTooltip(esc(t.name), { direction: 'top', offset: [0, -10] })
       .bindPopup(() => terminalPopup(t))
-      .on('popupopen', (e) => focusSpot([], e.target))
+      .on('popupopen', (e) => { focusSpot([], e.target); loadForecastChart(e.popup, forecastByTerminal.get(t.name)); })
       .on('popupclose', () => focusSpot(null))
       .addTo(stationLayer);
   }
@@ -999,6 +1002,7 @@ function parkingPopup(p) {
     ${facts.length ? `<p class="first meta">${esc(facts.join(' · '))}</p>` : ''}
     <p><span class="dot inline" style="background:${PARKING_COLORS[p.access]}"></span> <b>${ACCESS[p.access].label}</b>${notes.length ? `<br>${esc(notes.join(' '))}` : ''}</p>
     ${s.detail ? `<p>${s.open === false ? '<span class="dot inline closed"></span> ' : ''}${esc(s.detail)}</p>` : ''}
+    ${forecastHtml(forecastByParking.get(p.name))}
     <p class="meta source">Fonte: ${source}</p>`;
 }
 
@@ -1016,7 +1020,7 @@ function loadParking() {
         const marker = L.marker([lat, lon], { pane: 'parking', keyboard: false, icon: parkingIcon(props.kind, 'livre') })
           .bindTooltip(esc(props.name ?? (props.kind === 'bicicletario' ? 'Bicicletário' : 'Paraciclo')), { direction: 'top', offset: [0, -10] })
           .bindPopup(() => parkingPopup(props))
-          .on('popupopen', (e) => focusSpot([], e.target))
+          .on('popupopen', (e) => { focusSpot([], e.target); loadForecastChart(e.popup, forecastByParking.get(props.name)); })
           .on('popupclose', () => focusSpot(null));
         parkingMarkers.push({ marker, props, layer: props.kind === 'bicicletario' ? bicicletarioLayer : paracicloLayer });
       }
@@ -1139,6 +1143,39 @@ async function loadSpacesChart(popup, name) {
     console.warn('free spaces history unavailable', err);
     el.textContent = 'Sem histórico agora';
   }
+}
+
+// ---------------------------------------------------------------- forecast of free spaces
+
+// Bicicletários of the SPTrans bus terminals (data/terminal-spaces.json, forecast.js):
+// not a count but a forecast from past access records, shown in the terminal's popup
+// like the stations' block: the coming hour, then the next 24 hours as a chart. Where the
+// map has no marker for the terminal, the bicicletário's own popup carries it. It's bike
+// information, so it follows the Bicicletários toggle.
+const forecastByTerminal = new Map(forecastConfig.terminals.filter((t) => t.terminal).map((t) => [t.terminal, t]));
+const forecastByParking = new Map(forecastConfig.terminals.filter((t) => t.parking).map((t) => [t.parking, t]));
+// A terminal with few days of records says so: its range is less sure.
+const FORECAST_FEW_DAYS = 60;
+
+/** The forecast block of a popup: the coming hour in words, then the chart's place. */
+function forecastHtml(entry) {
+  if (!entry || !map.hasLayer(bicicletarioGroup)) return '';
+  const f = forecastNextHour(entry);
+  const level = forecastLevel(f);
+  const range = `entre ${f.low} e ${f.high}`;
+  const text = level === 'ok' ? `<b>Cerca de ${freeText(f.free)}</b> de ${f.capacity} na próxima hora (${range})`
+    : `<b>${FORECAST_LABEL.few}</b> · cerca de ${f.free} de ${f.capacity} vagas livres na próxima hora (${range})`;
+  const few = entry.days < FORECAST_FEW_DAYS ? `, só ${entry.days} dias` : '';
+  return `<p class="spaces-title"><b>Bicicletário</b> · previsão de vagas</p>
+    <p class="sub"><span class="dot inline" style="background:${SPACES_COLORS[level]}"></span> ${text}</p>
+    <div class="spaces-chart" data-forecast-chart>Carregando a previsão…</div>
+    <p class="meta source">Previsão, não contagem ao vivo: registros de acesso até ${brDate(forecastConfig.until)}${few} (SMT, via LAI)</p>`;
+}
+
+/** Fills the chart of an open popup that has a forecast block. */
+function loadForecastChart(popup, entry) {
+  const el = popup.getElement()?.querySelector('[data-forecast-chart]');
+  if (el && entry) mountForecast(el, forecastSeries(entry), entry.capacity);
 }
 
 // ---------------------------------------------------------------- clock & panel
