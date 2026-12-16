@@ -247,6 +247,9 @@
           <button type="button" id="welcome-again">Ver a tela de boas-vindas</button>
           <button type="button" id="reset-prefs">Voltar ao padrão</button>
         </div>
+        <h3 class="legend-title">Contagem de uso</h3>
+        <label class="plan-check"><input type="checkbox" data-atencao-contar checked> Contar meu uso neste aparelho</label>
+        <p class="note">O mapa soma quanto tempo cada parte é usada, em <a href="https://atencao.pedalhidrografi.co/?site=BUSAO">totais por dia</a>. Não vai junto quem usou, onde está nem o que buscou.</p>
       </div>
       <div id="tabpanel-info" role="tabpanel" aria-labelledby="tab-info" class="info-panel" hidden>
         <p>Mapa ao vivo dos ônibus e trilhos da Grande São Paulo que levam bicicleta, e de onde deixar a bici. <a href="https://github.com/pedalhidro/bicibusaosampa">Código aberto no GitHub</a>.</p>
@@ -348,5 +351,7 @@
   <!-- leaflet-rotate 0.2.8 (GPL-3.0) with Câmera Topográfica's touch-gesture patches. -->
   <script src="vendor/leaflet-rotate/leaflet-rotate.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script src="vendor/atencao/atencao.js"></script>
+  <script type="module" src="js/attention.js"></script>
 </body>
 </html>

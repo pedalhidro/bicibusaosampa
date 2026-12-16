@@ -239,6 +239,8 @@ ${OPEN_DATA.map(([file, what]) => `      <li>${link(`/data/${file}`, file.split(
     </ul>
     <p><a class="cta" href="/">Abrir o mapa</a></p>
   </main>
+  <script src="/vendor/atencao/atencao.js"></script>
+  <script type="module" src="/js/attention.js"></script>
 </body>
 </html>
 `;
