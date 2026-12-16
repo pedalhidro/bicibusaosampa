@@ -32,7 +32,8 @@ append `window.__map = map;`.
 ## Layout
 
 - `public/`: the site, deployed as-is.
-  - `js/app.js`: map, base maps, layers sheet, polling (rail status 60 s, buses 20 s).
+  - `js/app.js`: map, base maps, layers sheet, polling (rail status 60 s; buses 20 s, but
+    not while the tab is hidden, since each reply costs CPU on the relay).
     - Base maps: one background as a radio (OSM, "OSM claro" = OSM through a lighter
       CSS filter, none) with an opacity slider, and "Topográfico colorido" (Pedal
       Hidrográfico's `telhas.pedalhidrografi.co/rmsampa-v2`, zooms 8–16) on top with

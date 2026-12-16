@@ -884,7 +884,11 @@ $('#emtu-section').addEventListener('click', showBusLine);
 
 // SPTrans and EMTU come from separate feeds: either can fail without hiding the other.
 let sptransBuses = [], emtuBuses = [];
+let busesAt = 0; // when the last refresh started
 async function refreshBuses() {
+  // Each reply costs CPU on the relay (relay/): a tab left open in the background must not poll.
+  if (document.hidden) return;
+  busesAt = Date.now();
   const [sptrans, emtu] = await Promise.allSettled([getJson('api/buses'), getJson('api/emtu-buses')]);
   const vehicles = (r) => {
     if (r.status === 'rejected') throw r.reason;
@@ -907,6 +911,10 @@ async function refreshBuses() {
   state.busesLoaded = true;
   renderBuses();
 }
+// Back in view: don't wait for the next round.
+document.addEventListener('visibilitychange', () => {
+  if (Date.now() - busesAt > BUS_REFRESH_MS) refreshBuses();
+});
 
 // ---------------------------------------------------------------- low-floor buses
 
