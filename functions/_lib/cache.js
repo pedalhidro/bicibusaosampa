@@ -9,8 +9,12 @@
 const STALE_FOR = 300;
 const FETCHED_AT = 'X-Fetched-At';
 
-// Refreshes already running in this isolate, by cache key.
-const inflight = new Map();
+// When this isolate last started a background refresh, by cache key: one at a time is enough.
+// Only the time is shared, never the promise. Cloudflare drops a request's work when its
+// visitor leaves, so a promise started by one request may never settle: others waiting on
+// it would hang until they fail (502), for as long as the isolate lives.
+const refreshStarted = new Map();
+const REFRESH_WAIT_MS = 10_000; // after this, assume that refresh was dropped and start another
 
 function forClient(res, maxAge) {
   const out = new Response(res.body, res);
@@ -31,12 +35,12 @@ async function refresh(context, key, produce, ttl) {
   return text;
 }
 
-function refreshOnce(context, key, produce, ttl) {
-  if (!inflight.has(key.url)) {
-    const p = refresh(context, key, produce, ttl).finally(() => inflight.delete(key.url));
-    inflight.set(key.url, p);
-  }
-  return inflight.get(key.url);
+function refreshInBackground(context, key, produce, ttl) {
+  if (Date.now() - (refreshStarted.get(key.url) ?? -Infinity) < REFRESH_WAIT_MS) return;
+  refreshStarted.set(key.url, Date.now());
+  context.waitUntil(refresh(context, key, produce, ttl)
+    .catch((err) => console.error(err))
+    .finally(() => refreshStarted.delete(key.url)));
 }
 
 export async function cachedJson(context, ttl, produce) {
@@ -47,11 +51,13 @@ export async function cachedJson(context, ttl, produce) {
 
   if (hit && age < ttl) return forClient(hit, Math.max(1, Math.round(ttl - age)));
   if (hit) {
-    context.waitUntil(refreshOnce(context, key, produce, ttl).catch((err) => console.error(err)));
+    refreshInBackground(context, key, produce, ttl);
     return forClient(hit, 1);
   }
   try {
-    const text = await refreshOnce(context, key, produce, ttl);
+    const fresh = refresh(context, key, produce, ttl);
+    context.waitUntil(fresh.catch(() => {})); // fills the cache even if this visitor leaves
+    const text = await fresh;
     return new Response(text, { headers: { ...JSON_TYPE, 'Cache-Control': `public, max-age=${ttl}` } });
   } catch (err) {
     console.error(err);

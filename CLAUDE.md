@@ -287,7 +287,7 @@ append `window.__map = map;`.
 - `functions/api/rail-status.js`: proxy for the Motiva line-status feed, which covers
   every operator.
 - `functions/_lib/`: shared function code.
-  - `cache.js`: edge cache with stale-while-revalidate.
+  - `cache.js`: edge cache with stale-while-revalidate. Never share a promise between requests there: if the visitor who started it leaves, it never settles.
   - `vehicles.js`: the vehicle filter, kept separate so Node can test it.
 
 ## Gotchas
