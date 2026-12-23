@@ -6,6 +6,7 @@ import { DEFAULT_VIEW, initLocate } from './locate.js';
 import { offsetPolylineClass } from './offset.js';
 import { ACCESS, parkingStatus } from './parking.js';
 import { currentSpaces, freeText, LEVEL_LABEL, mountHistory, SIMULATED, spaceHistory, spaceLevel } from './spaces.js';
+import { initCredits, liveOff, openCredits } from './credits.js';
 import { initIntent } from './intent.js';
 import { initPlanner } from './planner.js';
 import { railStatus as lineStatus } from './rail.js';
@@ -42,6 +43,9 @@ const isEmtu = (x) => x?.agency === 'emtu';
 const busId = (bus) => (isEmtu(bus) ? `emtu:${bus.prefix}` : bus.prefix);
 const RAIL_DASH = { ok: null, wait: '7 5', closed: '1 6' };
 const STATUS_LABELS = { ok: 'Bici liberada', wait: 'Fora do horário da bici', closed: 'Fechada' };
+// Said wherever the live state shows while the pool of public credits is empty (credits.js).
+const LIVE_OFF = 'créditos da Abirutolândia esgotados';
+const LIVE_OFF_NOTE = `<b>Ônibus ao vivo desligados:</b> ${LIVE_OFF}. <button type="button" class="credits-open" data-credits>Recarregar com Pix</button>`;
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -102,7 +106,19 @@ L.control.attribution({
   position: 'bottomright',
   prefix: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 }).addTo(map);
-// What's live, in one line on the map: tapping it opens the menu at the line lists.
+// The balance of the public credits that pay for the cloud behind this map (credits.js):
+// the widget puts a button in this slot once it has read the pool. Added before the live
+// chip, so it sits under it: in a bottom corner the last control added goes on top.
+const creditsSlot = L.control({ position: 'bottomleft' });
+creditsSlot.onAdd = () => {
+  const el = L.DomUtil.create('div', 'credits-slot');
+  L.DomEvent.disableClickPropagation(el);
+  return el;
+};
+creditsSlot.addTo(map);
+let credits = null; // started at the end, once everything it switches off exists
+// What's live, in one line on the map: tapping it opens the menu at the line lists (at
+// the buses, which say why and how to recharge, while the credits have run out).
 const liveChip = L.control({ position: 'bottomleft' });
 liveChip.onAdd = () => {
   const el = L.DomUtil.create('button', 'live-chip');
@@ -110,15 +126,19 @@ liveChip.onAdd = () => {
   L.DomEvent.disableClickPropagation(el);
   el.addEventListener('click', () => {
     setSheetOpen('panel', true);
-    const target = $('#rail-details');
+    const target = $(liveOff() ? '#bus-details' : '#rail-details');
     target.open = true;
     target.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
   return el;
 };
 liveChip.addTo(map);
-// Phones: the bottom controls ride above whichever sheet is open.
-const trackSheets = () => document.documentElement.style.setProperty('--sheet-bottom', `${sheetInsets().bottom}px`);
+// Phones: the bottom controls ride above whichever sheet is open, and the credits alert
+// above them.
+const trackSheets = () => {
+  document.documentElement.style.setProperty('--sheet-bottom', `${sheetInsets().bottom}px`);
+  credits?.place();
+};
 const sheetObserver = new ResizeObserver(trackSheets);
 for (const id of ['panel', 'layers-panel']) sheetObserver.observe(document.getElementById(id));
 window.addEventListener('sheetchange', trackSheets);
@@ -492,7 +512,9 @@ function renderLiveChip() {
   const railOk = lines.filter((l) => railStatus(l, now).status === 'ok').length;
   // Short on screen; spelled out for screen readers.
   const parts = [['train', `${railOk}/${lines.length} linhas liberadas`, `${railOk} de ${lines.length} linhas de metrô e trem com bici liberada agora`]];
-  if (state.busesLoaded) {
+  if (liveOff()) {
+    parts.push(['bus', 'ônibus ao vivo desligados', `ônibus ao vivo desligados: ${LIVE_OFF}`]);
+  } else if (state.busesLoaded) {
     const sptrans = state.buses.filter((b) => !isEmtu(b)).length;
     const emtu = state.buses.filter(isEmtu).length;
     parts.push(state.busError ? ['bus', 'sem posições', 'ônibus sem posições ao vivo'] : ['bus', `${sptrans} aceitando bici ao vivo`, `${sptrans} ônibus aceitando bici ao vivo`]);
@@ -749,7 +771,8 @@ function busPopup(bus, s) {
 function lineItem(code, n) {
   const line = busLineByCode.get(code);
   const what = isEmtu(line) ? 'ao vivo' : 'com suporte';
-  const count = !state.busesLoaded ? 'carregando posições…'
+  const count = liveOff() ? 'posições ao vivo desligadas'
+    : !state.busesLoaded ? 'carregando posições…'
     : n ? `${n} ônibus ${what} agora` : `nenhum ônibus ${what} agora`;
   return `<li data-code="${esc(code)}">
     ${busBadge(code)}
@@ -786,21 +809,27 @@ function renderBuses() {
   const active = expected.filter((c) => counts.has(c)).length;
   const sptransLive = state.buses.filter((b) => !isEmtu(b)).length;
 
-  $('#bus-count').textContent = state.busesLoaded && !state.busError ? `· ${sptransLive} ao vivo` : '';
+  // With the public credits used up the live feeds are off (credits.js): say so, and why.
+  const off = liveOff();
+  $('#bus-count').textContent = off ? '· ao vivo desligado' : state.busesLoaded && !state.busError ? `· ${sptransLive} ao vivo` : '';
   $('#bus-status').innerHTML = `<span class="dot inline ${s.status}"></span> ${esc(s.detail)}`
-    + (state.busError ? '<br><b>Sem posições ao vivo agora</b>' : '');
+    + (off ? `<br>${LIVE_OFF_NOTE}` : state.busError ? '<br><b>Sem posições ao vivo agora</b>' : '');
   $('#bus-unusual').hidden = !unusual.length;
   const offRoute = unusual.reduce((n, c) => n + (counts.get(c) ?? 0), 0);
   $('#bus-unusual-summary').textContent = `Fora da rota habitual (${offRoute} ônibus em ${unusual.length} ${unusual.length === 1 ? 'linha' : 'linhas'})`;
   $('#bus-unusual-list').innerHTML = unusual.map((c) => lineItem(c, counts.get(c))).join('');
-  $('#bus-lines-summary').textContent = `Linhas habituais (${active} de ${expected.length} com ônibus agora)`;
+  $('#bus-lines-summary').textContent = off ? `Linhas habituais (${expected.length})` : `Linhas habituais (${active} de ${expected.length} com ônibus agora)`;
   $('#bus-list').innerHTML = expected.map((c) => lineItem(c, counts.get(c))).join('');
 
   const emtu = [...busLineByCode.values()].filter(isEmtu).map((l) => l.code).sort(byCount);
   const emtuLive = state.buses.filter(isEmtu).length;
-  $('#emtu-count').textContent = state.busesLoaded && !state.emtuError ? `· ${emtuLive} ao vivo` : '';
-  $('#emtu-status').innerHTML = esc(emtuConfig.rules.summary) + (state.emtuError ? '<br><b>Sem posições ao vivo agora</b>' : '');
+  $('#emtu-count').textContent = off ? '· ao vivo desligado' : state.busesLoaded && !state.emtuError ? `· ${emtuLive} ao vivo` : '';
+  $('#emtu-status').innerHTML = esc(emtuConfig.rules.summary)
+    + (off ? `<br>${LIVE_OFF_NOTE}` : state.emtuError ? '<br><b>Sem posições ao vivo agora</b>' : '');
   $('#emtu-list').innerHTML = emtu.map((c) => lineItem(c, counts.get(c))).join('');
+  // The accessibility menu has no bus lists: its note about the low-floor buses says it.
+  $('#access-live-off').hidden = !off;
+  $('#access-live-off').innerHTML = off ? LIVE_OFF_NOTE : '';
   renderLiveChip();
 }
 
@@ -886,10 +915,12 @@ $('#emtu-section').addEventListener('click', showBusLine);
 let sptransBuses = [], emtuBuses = [];
 let busesAt = 0; // when the last refresh started
 async function refreshBuses() {
-  // Each reply costs CPU on the relay (relay/): a tab left open in the background must not poll.
-  if (document.hidden) return;
+  // Each reply costs CPU on the relay (relay/): a tab left open in the background must not
+  // poll, and nobody does once the public credits that pay for it have run out (credits.js).
+  if (liveOff() || document.hidden) return;
   busesAt = Date.now();
   const [sptrans, emtu] = await Promise.allSettled([getJson('api/buses'), getJson('api/emtu-buses')]);
+  if (liveOff()) return; // the credits ran out while the feeds were answering
   const vehicles = (r) => {
     if (r.status === 'rejected') throw r.reason;
     if (r.value.error) throw new Error(r.value.error);
@@ -931,11 +962,13 @@ let lowFloorBusy = false;
 const lowFloorWanted = () => map.hasLayer(lowFloorLayer) && map.getZoom() >= LOW_FLOOR_MIN_ZOOM;
 
 async function refreshLowFloor() {
-  if (!lowFloorWanted() || lowFloorBusy || document.hidden) return;
+  // Off with the public credits used up, like the bike-rack buses (credits.js).
+  if (liveOff() || !lowFloorWanted() || lowFloorBusy || document.hidden) return;
   lowFloorBusy = true;
   try {
     const reply = await getJson('api/low-floor');
     if (reply.error) throw new Error(reply.error);
+    if (liveOff()) return; // the credits ran out while the feed was answering
     lowFloor = reply;
     lowFloorAt = Date.now();
   } catch (err) {
@@ -974,6 +1007,33 @@ map.on('moveend overlayadd', () => {
   if (Date.now() - lowFloorAt > BUS_REFRESH_MS) refreshLowFloor();
   else drawLowFloor();
 });
+// Switched on with the credits used up: the layer would just stay empty.
+map.on('overlayadd', (e) => {
+  if (e.layer === lowFloorLayer && liveOff()) toast(`Ônibus de piso baixo desligados: ${LIVE_OFF}`);
+});
+
+// ---------------------------------------------------------------- public credits
+
+// The pool of public credits pays for the cloud behind this map (credits.js). When it's
+// empty, the feeds that cost money on the relay go quiet (refreshBuses() and
+// refreshLowFloor() check liveOff() themselves, whoever calls them) and what they drew
+// leaves the map; rail status, lines, stations, parking and the planner stay. They come
+// back at once when the pool does, e.g. when a Pix is confirmed.
+function applyCredits(off) {
+  if (off) {
+    sptransBuses = [];
+    emtuBuses = [];
+    Object.assign(state, { buses: [], busError: null, emtuError: null, busesLoaded: false });
+    lowFloor = null;
+    lowFloorAt = 0;
+    lowFloorLayer.clearLayers();
+  } else {
+    toast('Créditos recarregados: ônibus ao vivo de volta');
+    refreshBuses();
+    refreshLowFloor();
+  }
+  renderBuses();
+}
 
 // ---------------------------------------------------------------- bike parking
 
@@ -1386,7 +1446,7 @@ initPlanner({
   locate,
   sheetInsets,
   railLines: lineByRef,
-  getBuses: () => (state.busesLoaded && !state.busError ? state.buses : null),
+  getBuses: () => (!liveOff() && state.busesLoaded && !state.busError ? state.buses : null),
 });
 
 /** Turns on one overlay layer (a TOGGLES key) that may be off, and remembers that. */
@@ -1425,6 +1485,18 @@ initIntent({
 });
 // A shared trip is planned in the menu: show it, whatever was left closed last time.
 if (sharedTrip) setSheetOpen('panel', true);
+
+// The public credits: the balance in its slot, the alert above that corner, and the live
+// buses off while the pool is empty. "Recarregar com Pix" buttons are drawn with the lists.
+credits = initCredits({
+  badge: creditsSlot.getContainer(),
+  stack: creditsSlot.getContainer().parentElement,
+  ceiling: $('#map-buttons'),
+  onChange: applyCredits,
+});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-credits]')) openCredits();
+});
 
 renderClock();
 renderRail();

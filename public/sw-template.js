@@ -11,7 +11,9 @@
 // - The trip planner's network (/data/routing/*, ~18 MB): kept across versions, served
 //   from the cache and re-checked at most once a day with If-None-Match, so a phone
 //   downloads it once instead of on every deploy.
-// - /api/*, map tiles and other sites: straight to the network.
+// - /api/*, map tiles and other sites: straight to the network. That includes the pool of
+//   public credits (vendor/atencao/creditos.js): a balance out of a cache would switch the
+//   live buses off, or keep them on, against what the pool really holds.
 
 const VERSION = '__VERSION__';
 const SHELL_CACHE = 'shell-' + VERSION;
@@ -22,10 +24,10 @@ const DEV = VERSION === 'dev';
 const SHELL = [
   '/', '/tokens.css', '/style.css', '/manifest.webmanifest',
   '/icons/icon-32.png', '/icons/icon-192.png', '/icons/metro.svg', '/icons/cptm.svg',
-  '/js/app.js', '/js/attention.js', '/js/custom-model.js', '/js/forecast.js', '/js/geocode.js', '/js/heading.js', '/js/icons.js', '/js/intent.js', '/js/live-trips.js', '/js/locate.js',
+  '/js/app.js', '/js/attention.js', '/js/credits.js', '/js/custom-model.js', '/js/forecast.js', '/js/geocode.js', '/js/heading.js', '/js/icons.js', '/js/intent.js', '/js/live-trips.js', '/js/locate.js',
   '/js/offset.js', '/js/parking.js', '/js/planner.js', '/js/planner-worker.js', '/js/raptor.js',
   '/js/rail.js', '/js/schedule.js', '/js/spaces.js', '/js/streets.js', '/js/time.js', '/js/tokens.js', '/js/ui.js',
-  '/vendor/leaflet-rotate/leaflet-rotate.js', '/vendor/atencao/atencao.js',
+  '/vendor/leaflet-rotate/leaflet-rotate.js', '/vendor/atencao/atencao.js', '/vendor/atencao/creditos.js', '/vendor/atencao/creditos.css',
   '/data/rail-lines.json', '/data/bike-buses.json', '/data/rail.geojson', '/data/bus-routes.geojson',
   '/data/emtu-seletivo.json', '/data/bike-spaces.json', '/data/emtu-routes.geojson', '/data/bus-terminals.geojson', '/data/terminal-spaces.json', '/data/bike-models.json',
 ];
@@ -33,6 +35,8 @@ const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
 ];
+// The pool of public credits and the usage counter: never answered from here.
+const LIVE_ORIGIN = 'https://atencao.pedalhidrografi.co';
 
 const versioned = (pathAndQuery) => pathAndQuery + (pathAndQuery.includes('?') ? '&' : '?') + 'v=' + VERSION;
 
@@ -102,6 +106,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (DEV || req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin === LIVE_ORIGIN) return;
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return;
     if (url.pathname.startsWith('/data/routing/')) return e.respondWith(plannerData(req));

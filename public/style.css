@@ -125,13 +125,17 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   top: calc(var(--ui-space-edge) + var(--sat));
   left: calc(var(--ui-space-edge) * 2 + var(--ui-size-touch) + var(--sal));
   width: var(--ui-size-panel-md);
-  max-height: calc(100% - var(--ui-space-edge) * 2 - var(--sat) - var(--sab));
+  /* Stops short of the live chip and the credits balance in the map's bottom-left corner
+     (--live-stack, their height, measured by credits.js). */
+  max-height: calc(100% - var(--ui-space-edge) * 2 - var(--sat) - var(--sab) - var(--live-stack, 0px));
 }
 #layers-panel {
   top: calc(var(--ui-space-edge) + var(--sat));
   right: calc(var(--ui-space-edge) * 2 + var(--ui-size-touch) + var(--sar));
   width: var(--ui-size-panel-sm);
-  max-height: calc(100% - var(--ui-space-edge) * 2 - var(--sat) - var(--sab));
+  /* Stops above the credits alert while one is up (--credits-alert, how far up the screen
+     it reaches, measured by credits.js). */
+  max-height: calc(100% - var(--ui-space-edge) * 2 - var(--sat) - var(--sab) - var(--credits-alert, 0px));
 }
 .sheet header {
   display: flex;
@@ -354,6 +358,61 @@ details[open] > summary > .summary-chevron { transform: rotate(180deg); }
   cursor: pointer;
 }
 .live-chip span { display: inline-flex; gap: var(--ui-space-gap-xs); align-items: center; }
+
+/* ------------------------------------------------------------ public credits */
+
+/* The widget is vendor/atencao/creditos.js + creditos.css (copies: never edit them); here
+   it's only placed and dressed in our tokens. credits.js starts it. */
+/* The balance, a button the widget puts in this slot under the live chip. The slot has no
+   box of its own: it takes no room until the pool has been read (the button is hidden,
+   so it keeps the widget's own display). */
+.credits-slot.leaflet-control {
+  display: flex;
+  margin: 0;
+  color: var(--ui-content-primary);
+  font: var(--ui-type-caption);
+  --creditos-badge-bg: var(--ui-surface-panel);
+  --creditos-badge-line: var(--ui-border-default);
+}
+.credits-slot .creditos-badge {
+  margin: 0 0 var(--ui-space-gap-xs) var(--ui-space-gap-xs);
+  padding: var(--ui-space-inset-sm) var(--ui-space-inset-md);
+}
+/* The alert: above that corner, which already rides above the phone sheet. Not over the
+   welcome screen, and out of the way when it would climb over the map buttons (a tall
+   phone sheet: credits.js sets credits-bar-away). */
+.creditos-bar { --creditos-bottom: calc(var(--sab) + var(--sheet-bottom, 0px) + var(--live-stack, 0px) + var(--ui-space-gap-sm)); }
+body.welcome-open .creditos-bar,
+body.credits-bar-away .creditos-bar { display: none; }
+@media (min-width: 641px) {
+  /* Wide screens: it keeps to the map, to the right of the open menu (the layers sheet,
+     open for a moment, stops above it instead: see #layers-panel). */
+  body:has(#panel:not(.collapsed)) .creditos-bar {
+    left: calc(50% + (var(--ui-space-edge) * 2 + var(--ui-size-touch) + var(--ui-size-panel-md) + var(--sal) - var(--sar)) / 2);
+    max-width: calc(100vw - var(--ui-space-edge) * 4 - var(--ui-size-touch) - var(--ui-size-panel-md) - var(--sal) - var(--sar));
+  }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  /* Little room beside the menu: the text takes a row of its own, as on phones. */
+  body:has(#panel:not(.collapsed)) .creditos-bar { flex-wrap: wrap; justify-content: flex-end; }
+  body:has(#panel:not(.collapsed)) .creditos-text { flex: 1 1 60%; }
+}
+/* The recharge dialog keeps the widget's own title: this site's h2 is a section label
+   (small capitals in the secondary colour) and would reach it too. */
+.creditos-dialog h2 { text-transform: none; letter-spacing: 0; color: inherit; }
+/* "Recarregar com Pix", where the menu says the live buses are off. */
+.credits-open {
+  display: block;
+  min-height: var(--ui-size-control-sm);
+  margin-top: var(--ui-space-gap-sm);
+  padding: 0 var(--ui-space-inset-md);
+  border: 1px solid var(--ui-border-default);
+  border-radius: var(--ui-radius-full);
+  background: transparent;
+  color: var(--ui-accent-default);
+  font-weight: var(--ui-font-weight-strong);
+  cursor: pointer;
+}
 
 /* ------------------------------------------------------------ map markers */
 

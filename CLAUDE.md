@@ -14,7 +14,7 @@ light, reusable-data choices.
 
 ```sh
 npm run dev          # wrangler pages dev → http://localhost:8788 (reads SPTRANS_TOKEN from .env)
-npm test             # node --test: schedule rules, holidays, headings, lanes, bike parking, terminals, custom models, function helpers
+npm test             # node --test: schedule rules, holidays, headings, lanes, bike parking, terminals, custom models, function helpers, credits
 npm run build:data   # regenerate data files (`-- rail`, `-- bus`, `-- emtu`, `-- parking`, `-- terminals` or `-- fleet` for one)
 npm run build:tokens # design/tokens/ → public/tokens.css, public/js/tokens.js and the tables in DESIGN.md
 npm run build:icons  # design/icons/ → public/js/icons.js and the icons in index.html (icons:fetch copies new SVGs from the icon library)
@@ -63,6 +63,32 @@ append `window.__map = map;`.
     menu; later changes persist as usual and become the defaults. Saved as `intent`.
     Ajustes also has "Voltar ao padrão", which clears saved preferences (not Casa,
     Trabalho or recent searches).
+  - `js/credits.js` + `vendor/atencao/creditos.{js,css}`: the public credits of
+    Abirutolândia, the shared pool that pays for the cloud behind these sites (pool
+    service at `atencao.pedalhidrografi.co`). The two vendored files are byte-for-byte
+    copies of `client/` in the `pedalhidro/atencao` repo, like `atencao.js`: never edit
+    them here, copy them again. Loaded by `index.html` only.
+    - Balance: a pill in its own Leaflet control (`.credits-slot`, bottom left, under
+      the live chip), in the site's colours through `--creditos-badge-bg` and
+      `--creditos-badge-line`. Tapping it opens the recharge dialog (Pix).
+    - Alert bar (yellow, red, empty): `credits.js` measures the bottom-left corner into
+      `--live-stack`, and style.css lifts the bar above it and the phone sheet
+      (`--creditos-bottom`). The bar hides under the welcome dialog and when it would
+      reach the map buttons (`body.credits-bar-away`). On wide screens it sits right of
+      the open menu, the menu stops above the corner and the layers sheet above the bar
+      (`--credits-alert`).
+    - **Pool empty: only what spends cloud money through the relay goes off**, the live
+      SPTrans and EMTU buses (`refreshBuses()`) and the low-floor buses
+      (`refreshLowFloor()`). Both ask `liveOff()` first and again after the reply;
+      `applyCredits()` in app.js removes what was drawn and fetches again at once when
+      the level leaves "empty". The planner then gets no live buses (`getBuses` → null:
+      timetable only). Rail status, tiles, search and the planner stay on. The chip, the
+      menu and the accessibility note say why, with "Recarregar com Pix"
+      (`[data-credits]`). At boot the level this browser saw last decides
+      (`Creditos.cached()`, up to a day old); a pool that can't be read switches nothing
+      off.
+    - The service worker never answers for `atencao.pedalhidrografi.co` (`LIVE_ORIGIN`
+      in sw-template.js): a balance out of a cache would lie about the pool.
   - `sw-template.js` + `functions/sw.js.js`: the service worker, served at `/sw.js`
     with `__VERSION__` = deployed commit, so each deploy installs a new worker and the
     page shows "Nova versão · toque para atualizar". Shell cached per version (fetched
