@@ -45,7 +45,7 @@ const RAIL_DASH = { ok: null, wait: '7 5', closed: '1 6' };
 const STATUS_LABELS = { ok: 'Bici liberada', wait: 'Fora do horário da bici', closed: 'Fechada' };
 // Said wherever the live state shows while the pool of public credits is empty (credits.js).
 const LIVE_OFF = 'créditos da Abirutolândia esgotados';
-const LIVE_OFF_NOTE = `<b>Ônibus ao vivo desligados:</b> ${LIVE_OFF}. <button type="button" class="credits-open" data-credits>Recarregar com Pix</button>`;
+const LIVE_OFF_NOTE = `<b>Ônibus ao vivo desligados:</b> ${LIVE_OFF.replace('Abirutolândia', '<a href="https://abiru.to/landia" target="_blank" rel="noopener">Abirutolândia</a>')}. <button type="button" class="credits-open" data-credits>Recarregar com Pix</button>`;
 
 const $ = (sel) => document.querySelector(sel);
 
