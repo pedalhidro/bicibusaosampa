@@ -3,21 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-import { liveAllowed, liveOff } from '../public/js/credits.js';
-
 const read = (file) => readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
 const SITE = 'https://busao.bicisampa.info';
 const POOL = 'https://atencao.pedalhidrografi.co';
 
-test('only an empty pool switches the live buses off', () => {
-  assert.equal(liveAllowed('empty'), false);
-  for (const level of ['ok', 'yellow', 'red', null, undefined, 'a level added later']) {
-    assert.equal(liveAllowed(level), true, String(level));
-  }
-});
-
-test('without the widget, or before any reading, nothing is switched off', () => {
-  assert.equal(liveOff(), false);
+test('an empty pool switches nothing off here', () => {
+  const app = read('js/app.js') + read('js/credits.js');
+  assert.ok(app.includes('keepsOn: true'), 'the alert says so');
+  assert.doesNotMatch(app, /liveOff|onLevel|cached\(/, 'no feature asks for the level of the pool');
 });
 
 // The worker as the browser runs it, with just enough around it to see what it answers.

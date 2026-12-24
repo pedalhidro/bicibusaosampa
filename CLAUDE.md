@@ -77,16 +77,9 @@ append `window.__map = map;`.
       reach the map buttons (`body.credits-bar-away`). On wide screens it sits right of
       the open menu, the menu stops above the corner and the layers sheet above the bar
       (`--credits-alert`).
-    - **Pool empty: only what spends cloud money through the relay goes off**, the live
-      SPTrans and EMTU buses (`refreshBuses()`) and the low-floor buses
-      (`refreshLowFloor()`). Both ask `liveOff()` first and again after the reply;
-      `applyCredits()` in app.js removes what was drawn and fetches again at once when
-      the level leaves "empty". The planner then gets no live buses (`getBuses` → null:
-      timetable only). Rail status, tiles, search and the planner stay on. The chip, the
-      menu and the accessibility note say why, with "Recarregar com Pix"
-      (`[data-credits]`). At boot the level this browser saw last decides
-      (`Creditos.cached()`, up to a day old); a pool that can't be read switches nothing
-      off.
+    - **Pool empty: nothing goes off here** (the maintainer's decision, December 2026):
+      the live buses keep running and their use goes on being recorded. `keepsOn: true`
+      makes the alert say that the features that are off are in other sites.
     - The service worker never answers for `atencao.pedalhidrografi.co` (`LIVE_ORIGIN`
       in sw-template.js): a balance out of a cache would lie about the pool.
   - `sw-template.js` + `functions/sw.js.js`: the service worker, served at `/sw.js`

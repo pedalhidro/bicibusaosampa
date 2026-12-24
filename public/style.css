@@ -400,19 +400,6 @@ body.credits-bar-away .creditos-bar { display: none; }
 /* The recharge dialog keeps the widget's own title: this site's h2 is a section label
    (small capitals in the secondary colour) and would reach it too. */
 .creditos-dialog h2 { text-transform: none; letter-spacing: 0; color: inherit; }
-/* "Recarregar com Pix", where the menu says the live buses are off. */
-.credits-open {
-  display: block;
-  min-height: var(--ui-size-control-sm);
-  margin-top: var(--ui-space-gap-sm);
-  padding: 0 var(--ui-space-inset-md);
-  border: 1px solid var(--ui-border-default);
-  border-radius: var(--ui-radius-full);
-  background: transparent;
-  color: var(--ui-accent-default);
-  font-weight: var(--ui-font-weight-strong);
-  cursor: pointer;
-}
 
 /* ------------------------------------------------------------ map markers */
 
