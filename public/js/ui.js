@@ -201,7 +201,10 @@ export function sheetInsets() {
     if (phone.matches) bottom = Math.max(bottom, window.innerHeight - r.top);
     else if (r.left < window.innerWidth / 2) left = Math.max(left, r.right);
   }
-  return { bottom, left };
+  // On a phone the live chip and the balance sit over the map, just above the sheet
+  // (--live-stack, measured by credits.js): what must stay visible goes above them too.
+  const corner = phone.matches ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--live-stack')) || 0 : 0;
+  return { bottom, left, corner };
 }
 
 // ---------------------------------------------------------------- updates (PWA)

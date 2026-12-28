@@ -440,7 +440,7 @@ export function initPlanner({ map, rotatingPane, markerPane, locate, sheetInsets
     const pts = stops.filter(Boolean);
     summaryEl.innerHTML = `<span class="plan-summary-route">${pts.map((p, k) => {
       const i = stops.indexOf(p);
-      return `<span class="pin ${role(i)}" aria-hidden="true">${pinText(i)}</span><span class="plan-summary-label">${esc(p.label)}</span>${k < pts.length - 1 ? '<span class="sep" aria-hidden="true">→</span>' : ''}`;
+      return `<span class="plan-summary-stop"><span class="pin ${role(i)}" aria-hidden="true">${pinText(i)}</span><span class="plan-summary-label">${esc(p.label)}</span>${k < pts.length - 1 ? '<span class="sep" aria-hidden="true">→</span>' : ''}</span>`;
     }).join('')}</span><span class="plan-summary-edit">Editar</span>`;
   }
   function setPlanned(on) {
@@ -622,8 +622,10 @@ export function initPlanner({ map, rotatingPane, markerPane, locate, sheetInsets
     const base = midnight(start);
     let reply = null;
     const parts = [];
+    // "De bici até Parque Ibirapuera", not "até Destino" (a shared link has only coordinates at first).
+    const named = (p) => (p.label && !/^-?\d+\.\d+, /.test(p.label) ? { ...p, name: p.label } : p);
     for (let k = 0; k + 1 < points.length; k++) {
-      reply = await ask({ kind: 'plan', from: points[k], to: points[k + 1], at: start, ...options });
+      reply = await ask({ kind: 'plan', from: named(points[k]), to: named(points[k + 1]), at: start, ...options });
       if (id !== searchId) return;
       if (reply.kind === 'error') { status.textContent = `Não deu para calcular: ${reply.message}`; return; }
       loaded = true;
@@ -654,7 +656,7 @@ export function initPlanner({ map, rotatingPane, markerPane, locate, sheetInsets
       }];
     }
     selected = 0;
-    const live = later || profile() === 'cycle' ? '' : reply.live ? ' · ônibus ao vivo' : '';
+    const live = later || profile() === 'cycle' ? '' : reply.live ? ' · ao\u00a0vivo' : '';
     const noTransit = profile() !== 'cycle' && !options.networks.length ? ' · nenhum transporte marcado em Mais opções' : '';
     status.textContent = points.length > 2
       ? `Com ${points.length - 2} ${points.length === 3 ? 'parada' : 'paradas'}${live}`
@@ -827,11 +829,11 @@ export function initPlanner({ map, rotatingPane, markerPane, locate, sheetInsets
       : null;
     if (!bounds.isValid()) return;
     for (const p of stops) if (p) bounds.extend([p.lat, p.lon]);
-    // Keep the route clear of the menu sheet and the map buttons.
+    // Keep the route clear of the menu sheet, the map buttons and the chips in the corner.
     const inset = sheetInsets();
     map.fitBounds(bounds, {
       paddingTopLeft: [inset.left + 30, 30],
-      paddingBottomRight: [70, inset.bottom + 30],
+      paddingBottomRight: [70, inset.bottom + inset.corner + 30],
       maxZoom: 16,
     });
     placeIcons();
